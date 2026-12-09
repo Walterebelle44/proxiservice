@@ -16,7 +16,7 @@ export default function Favorites() {
       <Loadable {...favorites} fallback={<CardsSkeleton />}>
         {favorites.data?.length ? (
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-            {favorites.data.map((artisan) => <ArtisanCard key={artisan.id} artisan={artisan} />)}
+            {favorites.data.map((artisan, i) => <ArtisanCard key={artisan.id} artisan={artisan} index={i} />)}
           </div>
         ) : (
           <Empty icon={Heart} title={t('favorites.empty')} action={<Button as={Link} to="/artisans">{t('favorites.browse')}</Button>}>

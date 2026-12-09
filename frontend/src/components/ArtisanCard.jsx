@@ -5,14 +5,15 @@ import { useCompare } from '../lib/compare'
 import { countryName } from '../lib/countries'
 import { Avatar, Badges, Rating } from './ui'
 
-export default function ArtisanCard({ artisan, rank }) {
+export default function ArtisanCard({ artisan, rank, index = 0 }) {
   const { t } = useTranslation()
   const { has, toggle } = useCompare()
   const selected = has(artisan.id)
   return (
     <Link
       to={`/artisans/${artisan.id}`}
-      className="card-hover group flex gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
+      className="card-hover animate-slide-up group flex gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
+      style={{ animationDelay: `${Math.min(index, 10) * 55}ms` }}
     >
       <div className="relative">
         <Avatar name={artisan.name} src={artisan.photo} size="size-16" text="text-xl" />

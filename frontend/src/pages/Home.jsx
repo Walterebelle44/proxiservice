@@ -33,12 +33,12 @@ function Hero({ categories, zones, artisan, testimonial }) {
   return (
     <section className="relative -mx-4 -mt-6 overflow-hidden bg-gradient-to-br from-emerald-950 via-emerald-800 to-teal-700 md:mx-0 md:mt-0 md:rounded-[2rem]">
       <div className="hero-dots absolute inset-0" aria-hidden />
-      <div className="absolute -right-24 -top-24 size-96 rounded-full bg-teal-400/20 blur-3xl" aria-hidden />
-      <div className="absolute -bottom-32 -left-16 size-80 rounded-full bg-emerald-400/20 blur-3xl" aria-hidden />
+      <div className="animate-float absolute -right-24 -top-24 size-96 rounded-full bg-teal-400/20 blur-3xl" aria-hidden />
+      <div className="animate-float-slow absolute -bottom-32 -left-16 size-80 rounded-full bg-emerald-400/20 blur-3xl" aria-hidden />
 
       <div className="relative grid grid-cols-1 items-center gap-10 px-5 py-12 md:grid-cols-[1.15fr_0.85fr] md:px-12 md:py-20">
-        <div>
-          <p className="mb-4 inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-emerald-50 backdrop-blur">
+        <div className="animate-slide-up">
+          <p className="animate-pop-in mb-4 inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-emerald-50 backdrop-blur">
             <ShieldCheck className="size-4 text-amber-300" />
             {t('home.badge')}
           </p>
@@ -84,7 +84,7 @@ function Hero({ categories, zones, artisan, testimonial }) {
         </div>
 
         {artisan && (
-          <div className="relative mx-auto hidden w-full max-w-sm md:block" aria-hidden>
+          <div className="animate-float relative mx-auto hidden w-full max-w-sm md:block" aria-hidden>
             <div className="relative z-10 rotate-2 rounded-3xl bg-white p-6 shadow-2xl">
               <div className="flex items-center gap-3">
                 <Avatar name={artisan.name} src={artisan.photo} size="size-14" text="text-lg" />
@@ -282,7 +282,7 @@ export default function Home() {
       </section>
 
       <section className="relative overflow-hidden rounded-[2rem] bg-slate-900 px-6 py-12 text-white md:px-12">
-        <div className="absolute -right-20 -top-20 size-72 rounded-full bg-emerald-500/20 blur-3xl" aria-hidden />
+        <div className="animate-float-slow absolute -right-20 -top-20 size-72 rounded-full bg-emerald-500/20 blur-3xl" aria-hidden />
         <div className="relative grid grid-cols-1 items-center gap-8 md:grid-cols-[1.2fr_0.8fr]">
           <div>
             <h2 className="text-2xl font-bold tracking-tight md:text-3xl">{t('home.artisan_cta_title')}</h2>

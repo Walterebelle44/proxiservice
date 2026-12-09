@@ -21,12 +21,13 @@ function Stepper({ status }) {
         const active = index === current
         return (
           <li key={label} className="relative flex flex-1 flex-col items-center text-center" aria-current={active ? 'step' : undefined}>
-            {index > 0 && <span className={`absolute right-1/2 top-3.5 h-0.5 w-full -translate-y-1/2 ${done || active ? 'bg-emerald-600' : 'bg-slate-200'}`} />}
+            {index > 0 && <span className={`absolute right-1/2 top-3.5 h-0.5 w-full -translate-y-1/2 transition-colors duration-500 ${done || active ? 'bg-emerald-600' : 'bg-slate-200'}`} />}
             <span
-              className={`relative z-10 flex size-7 items-center justify-center rounded-full text-xs font-bold ${
+              className={`relative z-10 flex size-7 items-center justify-center rounded-full text-xs font-bold transition-all duration-300 ${
                 done ? 'bg-emerald-600 text-white' : active ? 'bg-white text-emerald-700 ring-2 ring-emerald-600' : 'bg-slate-200 text-slate-500'
               }`}
             >
+              {active && <span className="animate-ping absolute inset-0 rounded-full bg-emerald-500/30" aria-hidden />}
               {done ? <Check className="size-4" /> : index + 1}
             </span>
             <span className={`mt-1.5 text-[11px] font-semibold sm:text-xs ${done || active ? 'text-slate-900' : 'text-slate-400'}`}>{label}</span>
