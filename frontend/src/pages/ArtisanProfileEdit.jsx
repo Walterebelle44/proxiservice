@@ -4,6 +4,7 @@ import { Button, Card, ErrorBox, Field, Loadable, PageTitle } from '../component
 import { del, errorMessage, patch, post, toFormData, useFetch } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { DOCUMENT_KINDS, compressImage, formatDate, formatPrice } from '../lib/constants'
+import { usePageTitle } from '../lib/usePageTitle'
 
 const VALIDATION = {
   PENDING: ['En attente de validation', 'bg-amber-100 text-amber-800'],
@@ -206,6 +207,7 @@ function Documents({ profile, reload }) {
 }
 
 export default function ArtisanProfileEdit() {
+  usePageTitle('Mon profil')
   const { refreshUser } = useAuth()
   const profile = useFetch('/artisans/me/')
   const [label, classes] = VALIDATION[profile.data?.validation_status] || VALIDATION.PENDING

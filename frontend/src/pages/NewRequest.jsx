@@ -3,8 +3,10 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { Avatar, Button, Card, ErrorBox, Field, FilePicker, Loadable, Rating } from '../components/ui'
 import { errorMessage, post, toFormData, useFetch } from '../lib/api'
 import { compressImage } from '../lib/constants'
+import { usePageTitle } from '../lib/usePageTitle'
 
 export default function NewRequest() {
+  usePageTitle('Nouvelle demande')
   const { id } = useParams()
   const navigate = useNavigate()
   const { data: artisan, loading, error } = useFetch(`/artisans/${id}/`)

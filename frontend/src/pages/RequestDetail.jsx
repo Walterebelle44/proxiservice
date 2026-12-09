@@ -6,6 +6,7 @@ import { Avatar, Button, Card, ErrorBox, Field, FilePicker, Loadable, Modal, Pho
 import { api, errorMessage, patch, post, toFormData, useFetch } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { CRITERIA, STEPS, STEP_LABELS, compressImage, formatDate, formatDateTime, formatPrice } from '../lib/constants'
+import { usePageTitle } from '../lib/usePageTitle'
 
 const OPEN = ['PENDING', 'ACCEPTED', 'IN_PROGRESS', 'FINISHED']
 const CLOSED_TEXT = {
@@ -209,6 +210,7 @@ function Messages({ requestId, open, userId }) {
 }
 
 export default function RequestDetail() {
+  usePageTitle('Ma demande')
   const { id } = useParams()
   const { user } = useAuth()
   const { data: request, loading, error, setData, reload } = useFetch(`/requests/${id}/`)

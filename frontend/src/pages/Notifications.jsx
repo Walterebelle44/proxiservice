@@ -3,8 +3,10 @@ import { useNavigate } from 'react-router-dom'
 import { Button, Empty, Loadable, PageTitle } from '../components/ui'
 import { post, useFetch } from '../lib/api'
 import { timeAgo } from '../lib/constants'
+import { usePageTitle } from '../lib/usePageTitle'
 
 export default function Notifications() {
+  usePageTitle('Notifications')
   const navigate = useNavigate()
   const notifications = useFetch('/notifications/')
   const items = notifications.data?.results || []

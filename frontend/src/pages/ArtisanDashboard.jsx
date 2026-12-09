@@ -5,6 +5,7 @@ import { patch, useFetch } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { BADGES, formatRating } from '../lib/constants'
 import { RequestCard } from './Requests'
+import { usePageTitle } from '../lib/usePageTitle'
 
 function Stat({ icon: Icon, label, value, tone }) {
   return (
@@ -38,6 +39,7 @@ function ValidationBanner({ profile }) {
 }
 
 export default function ArtisanDashboard() {
+  usePageTitle('Tableau de bord')
   const { user } = useAuth()
   const profile = useFetch('/artisans/me/')
   const requests = useFetch('/requests/?group=open')

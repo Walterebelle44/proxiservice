@@ -3,6 +3,7 @@ import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from 'react
 import Layout from './components/Layout'
 import { Button, Empty, Spinner } from './components/ui'
 import { AuthProvider, homeFor, useAuth } from './lib/auth'
+import { usePageTitle } from './lib/usePageTitle'
 import Account from './pages/Account'
 import ArtisanDashboard from './pages/ArtisanDashboard'
 import ArtisanDetail from './pages/ArtisanDetail'
@@ -36,6 +37,7 @@ function Protected({ roles, children }) {
 }
 
 function NotFound() {
+  usePageTitle('Page introuvable')
   return (
     <Empty title="Page introuvable" action={<Button as={Link} to="/">Retour à l'accueil</Button>}>
       Cette page n'existe pas ou a été déplacée.
@@ -48,7 +50,12 @@ const guard = (element, ...roles) => <Protected roles={roles.length ? roles : nu
 function ScrollToTop() {
   const { pathname, hash } = useLocation()
   useEffect(() => {
-    const anchor = hash && document.querySelector(hash)
+    let anchor = null
+    try {
+      anchor = hash && document.getElementById(decodeURIComponent(hash.slice(1)))
+    } catch {
+      anchor = null
+    }
     if (anchor) anchor.scrollIntoView()
     else window.scrollTo(0, 0)
   }, [pathname, hash])

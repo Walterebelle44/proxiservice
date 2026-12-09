@@ -5,6 +5,7 @@ import { Avatar, Button, Card, ErrorBox, Field, Modal, PageTitle } from '../comp
 import { del, errorMessage, patch, post, toFormData } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { compressImage } from '../lib/constants'
+import { usePageTitle } from '../lib/usePageTitle'
 
 const ROLE_LABELS = { CLIENT: 'Client', ARTISAN: 'Artisan', ADMIN: 'Administrateur' }
 
@@ -32,6 +33,7 @@ function Feedback({ state }) {
 }
 
 export default function Account() {
+  usePageTitle('Mon compte')
   const { user, setUser, logout } = useAuth()
   const navigate = useNavigate()
   const [profile, setProfile] = useState({ first_name: user.first_name, last_name: user.last_name, email: user.email })

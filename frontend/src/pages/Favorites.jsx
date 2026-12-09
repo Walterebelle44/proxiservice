@@ -3,8 +3,10 @@ import { Link } from 'react-router-dom'
 import ArtisanCard from '../components/ArtisanCard'
 import { Button, Empty, Loadable, PageTitle } from '../components/ui'
 import { useFetch } from '../lib/api'
+import { usePageTitle } from '../lib/usePageTitle'
 
 export default function Favorites() {
+  usePageTitle('Mes favoris')
   const favorites = useFetch('/favorites/')
   return (
     <div>

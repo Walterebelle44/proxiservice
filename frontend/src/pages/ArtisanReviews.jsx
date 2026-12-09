@@ -4,8 +4,10 @@ import { Card, Empty, Loadable, PageTitle, Stars } from '../components/ui'
 import { useFetch } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { CRITERIA, formatRating } from '../lib/constants'
+import { usePageTitle } from '../lib/usePageTitle'
 
 export default function ArtisanReviews() {
+  usePageTitle('Mes avis')
   const { user } = useAuth()
   const profile = useFetch('/artisans/me/')
   const reviews = useFetch(`/artisans/${user.profile_id}/reviews/?page_size=50`)
