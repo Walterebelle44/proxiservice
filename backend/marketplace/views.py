@@ -7,7 +7,7 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db.models import Avg, Count, Q
 from django.db.models.deletion import ProtectedError
 from django.db.models.functions import TruncMonth
-from django.http import Http404
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import generics, status, viewsets
@@ -20,6 +20,7 @@ from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from . import services
+from .pdf import quote_pdf
 from .models import (
     ArtisanProfile, Category, Favorite, Notification, PortfolioItem, Rate, Report, Review, ServiceRequest, Zone,
 )
@@ -472,6 +473,18 @@ class RequestActionView(APIView):
         req = get_object_or_404(requests_for(request.user), pk=pk)
         services.perform_action(req, request.user, action, request.data)
         return Response(RequestSerializer(req, context={"request": request}).data)
+
+
+class QuotePdfView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, pk):
+        req = get_object_or_404(requests_for(request.user), pk=pk)
+        if not req.quote_amount:
+            raise ValidationError({"detail": "Aucun devis n'a été proposé pour cette demande."})
+        response = HttpResponse(quote_pdf(req), content_type="application/pdf")
+        response["Content-Disposition"] = f'attachment; filename="devis-{req.id}.pdf"'
+        return response
 
 
 class MessageView(APIView):

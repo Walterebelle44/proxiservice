@@ -46,6 +46,11 @@ function RatingSummary({ artisan }) {
 
 function Reviews({ artisanId, count }) {
   const [state, setState] = useState({ items: [], page: 0, loading: true })
+  const [prevId, setPrevId] = useState(artisanId)
+  if (prevId !== artisanId) {
+    setPrevId(artisanId)
+    setState({ items: [], page: 0, loading: true })
+  }
 
   const load = (page) => {
     setState((s) => ({ ...s, loading: true }))
@@ -53,8 +58,15 @@ function Reviews({ artisanId, count }) {
       .then((data) => setState((s) => ({ items: page === 1 ? data.results : [...s.items, ...data.results], page, loading: false })))
       .catch(() => setState((s) => ({ ...s, loading: false })))
   }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => load(1), [artisanId])
+  useEffect(() => {
+    let active = true
+    api(`/artisans/${artisanId}/reviews/?page_size=5&page=1`)
+      .then((data) => active && setState({ items: data.results, page: 1, loading: false }))
+      .catch(() => active && setState((s) => ({ ...s, loading: false })))
+    return () => {
+      active = false
+    }
+  }, [artisanId])
 
   const replace = (updated) => setState((s) => ({ ...s, items: s.items.map((item) => (item.id === updated.id ? updated : item)) }))
 

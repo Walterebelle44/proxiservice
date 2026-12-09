@@ -1,9 +1,9 @@
-import { ArrowLeft, CalendarDays, Check, Info, MapPin, MessageCircle, Phone, Send, Wallet } from 'lucide-react'
+import { ArrowLeft, CalendarDays, Check, Download, Info, MapPin, MessageCircle, Phone, Send, Wallet } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import ReviewItem from '../components/ReviewItem'
-import { Avatar, Button, Card, ErrorBox, Field, FilePicker, Loadable, Modal, PhotoGrid, StarInput, StatusPill } from '../components/ui'
-import { api, errorMessage, patch, post, toFormData, useFetch } from '../lib/api'
+import { Avatar, Button, Card, ErrorBox, Field, FilePicker, Loadable, Modal, PhotoGrid, StarInput, StatusPill, useToast } from '../components/ui'
+import { api, download, errorMessage, patch, post, toFormData, useFetch } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { CRITERIA, STEPS, STEP_LABELS, compressImage, formatDate, formatDateTime, formatPrice } from '../lib/constants'
 import { usePageTitle } from '../lib/usePageTitle'
@@ -217,6 +217,7 @@ export default function RequestDetail() {
   const [modal, setModal] = useState(null)
   const [action, setAction] = useState({ loading: '', error: '' })
   const [editingReview, setEditingReview] = useState(false)
+  const toast = useToast()
   const asArtisan = user.role === 'ARTISAN'
 
   const run = (name, values = {}) =>
@@ -224,6 +225,10 @@ export default function RequestDetail() {
       setData(updated)
       setModal(null)
     })
+
+  const downloadQuote = () =>
+    download(`/requests/${id}/quote.pdf/`, `devis-${id}.pdf`)
+      .catch((failure) => toast(errorMessage(failure), 'error'))
 
   const quick = (name) => {
     setAction({ loading: name, error: '' })
@@ -331,9 +336,20 @@ export default function RequestDetail() {
           {(request.quote_amount !== null || request.quote_delay) && (
             <div className="flex items-start gap-2">
               <Wallet className="mt-0.5 size-4 shrink-0 text-slate-400" />
-              <dd>
-                Devis de l'artisan : <span className="font-semibold">{request.quote_amount !== null ? formatPrice(request.quote_amount) : 'prix à convenir'}</span>
-                {request.quote_delay && ` · ${request.quote_delay}`}
+              <dd className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span>
+                  Devis de l'artisan : <span className="font-semibold">{request.quote_amount !== null ? formatPrice(request.quote_amount) : 'prix à convenir'}</span>
+                  {request.quote_delay && ` · ${request.quote_delay}`}
+                </span>
+                {request.quote_amount !== null && (
+                  <button
+                    type="button"
+                    onClick={downloadQuote}
+                    className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100"
+                  >
+                    <Download className="size-3.5" /> PDF
+                  </button>
+                )}
               </dd>
             </div>
           )}

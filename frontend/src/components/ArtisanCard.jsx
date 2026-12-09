@@ -1,8 +1,11 @@
-import { MapPin } from 'lucide-react'
+import { CheckSquare, MapPin, Square } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { useCompare } from '../lib/compare'
 import { Avatar, Badges, Rating } from './ui'
 
 export default function ArtisanCard({ artisan, rank }) {
+  const { has, toggle } = useCompare()
+  const selected = has(artisan.id)
   return (
     <Link
       to={`/artisans/${artisan.id}`}
@@ -34,7 +37,26 @@ export default function ArtisanCard({ artisan, rank }) {
           </span>
         </div>
         {artisan.specialties && <p className="mt-1.5 line-clamp-1 text-sm text-slate-600">{artisan.specialties}</p>}
-        <Badges codes={artisan.badges} className="mt-2" />
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+          <Badges codes={artisan.badges} />
+          <button
+            type="button"
+            aria-pressed={selected}
+            onClick={(e) => {
+              e.preventDefault()
+              e.stopPropagation()
+              toggle(artisan)
+            }}
+            className={`ml-auto inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold transition ${
+              selected
+                ? 'border-emerald-600 bg-emerald-50 text-emerald-800'
+                : 'border-slate-200 text-slate-500 hover:border-emerald-400 hover:text-emerald-700'
+            }`}
+          >
+            {selected ? <CheckSquare className="size-3.5" /> : <Square className="size-3.5" />}
+            {selected ? 'Sélectionné' : 'Comparer'}
+          </button>
+        </div>
       </div>
     </Link>
   )
