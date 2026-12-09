@@ -46,7 +46,7 @@ function Categories() {
           ))}
         </ul>
       </Loadable>
-      <form onSubmit={add} className="grid gap-2 sm:grid-cols-[1fr_9rem_auto] sm:items-end">
+      <form onSubmit={add} className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_9rem_auto] sm:items-end">
         <Field required label="Nouveau métier" placeholder="Ex. : Menuiserie" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
         <Field as="select" label="Icône" value={form.icon} onChange={(e) => setForm({ ...form, icon: e.target.value })}>
           {Object.keys(CATEGORY_STYLES).map((icon) => <option key={icon} value={icon}>{ICON_LABELS[icon]}</option>)}
@@ -97,7 +97,7 @@ function Zones() {
           ))}
         </div>
       </Loadable>
-      <form onSubmit={add} className="grid gap-2 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end">
+      <form onSubmit={add} className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end">
         <Field label="Pays" value={form.country} onChange={set('country')} />
         <Field required label="Ville" value={form.city} onChange={set('city')} />
         <Field required label="Quartier" value={form.district} onChange={set('district')} />
@@ -113,7 +113,7 @@ export default function AdminCatalog() {
   return (
     <div>
       <PageTitle title="Catalogue" subtitle="Ajoutez des métiers et des zones sans toucher au code." />
-      <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 lg:items-start">
         <Categories />
         <Zones />
       </div>

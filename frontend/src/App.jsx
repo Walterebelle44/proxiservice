@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import Layout from './components/Layout'
-import { Button, Empty, Spinner } from './components/ui'
+import { Button, Empty, ErrorBoundary, Spinner } from './components/ui'
 import { AuthProvider, homeFor, useAuth } from './lib/auth'
 import { usePageTitle } from './lib/usePageTitle'
 import Account from './pages/Account'
@@ -47,6 +47,11 @@ function NotFound() {
 
 const guard = (element, ...roles) => <Protected roles={roles.length ? roles : null}>{element}</Protected>
 
+function Boundary({ children }) {
+  const { pathname } = useLocation()
+  return <ErrorBoundary key={pathname}>{children}</ErrorBoundary>
+}
+
 function ScrollToTop() {
   const { pathname, hash } = useLocation()
   useEffect(() => {
@@ -67,7 +72,8 @@ export default function App() {
     <AuthProvider>
       <BrowserRouter>
         <ScrollToTop />
-        <Routes>
+        <Boundary>
+          <Routes>
           <Route element={<Layout />}>
             <Route index element={<Home />} />
             <Route path="artisans" element={<Artisans />} />
@@ -95,7 +101,8 @@ export default function App() {
             <Route path="admin/signalements" element={guard(<AdminReports />, 'ADMIN')} />
             <Route path="*" element={<NotFound />} />
           </Route>
-        </Routes>
+          </Routes>
+        </Boundary>
       </BrowserRouter>
     </AuthProvider>
   )

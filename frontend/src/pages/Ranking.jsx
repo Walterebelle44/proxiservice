@@ -29,7 +29,7 @@ export default function Ranking() {
       </div>
       <Loadable {...ranking}>
         {ranking.data?.results.length ? (
-          <div className="grid gap-4 pl-2 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 pl-2 md:grid-cols-2">
             {ranking.data.results.map((artisan, index) => <ArtisanCard key={artisan.id} artisan={artisan} rank={index + 1} />)}
           </div>
         ) : (

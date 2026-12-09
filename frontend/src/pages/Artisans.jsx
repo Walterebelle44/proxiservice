@@ -115,7 +115,7 @@ export default function Artisans() {
           {state.count} artisan{state.count > 1 ? 's' : ''} trouvé{state.count > 1 ? 's' : ''}
         </p>
       )}
-      <div className="grid gap-3 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         {state.items.map((artisan) => <ArtisanCard key={artisan.id} artisan={artisan} />)}
       </div>
       {state.loading && <Spinner />}

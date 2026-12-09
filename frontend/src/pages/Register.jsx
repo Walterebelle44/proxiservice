@@ -66,7 +66,7 @@ export default function Register() {
         </div>
 
         <form onSubmit={submit} className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field label="Prénom" required autoComplete="given-name" value={form.first_name} onChange={set('first_name')} />
             <Field label="Nom" required autoComplete="family-name" value={form.last_name} onChange={set('last_name')} />
           </div>

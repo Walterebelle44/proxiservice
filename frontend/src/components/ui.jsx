@@ -1,5 +1,5 @@
 import { AlertCircle, Loader2, Star, X } from 'lucide-react'
-import { useEffect, useId } from 'react'
+import { Component, useEffect, useId } from 'react'
 import { BADGES, STATUS, categoryStyle, formatRating } from '../lib/constants'
 
 const cx = (...parts) => parts.filter(Boolean).join(' ')
@@ -182,6 +182,29 @@ export function Loadable({ loading, error, children }) {
   return children
 }
 
+export class ErrorBoundary extends Component {
+  state = { error: null }
+
+  static getDerivedStateFromError(error) {
+    return { error }
+  }
+
+  render() {
+    if (!this.state.error) return this.props.children
+    return (
+      <div className="flex flex-col items-center rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
+        <AlertCircle className="mb-3 size-10 text-slate-300" />
+        <p className="font-semibold text-slate-800">Une erreur est survenue</p>
+        <p className="mt-1 max-w-sm text-sm text-slate-500">L'affichage de cette page a planté. Vous pouvez réessayer ou recharger.</p>
+        <div className="mt-4 flex gap-2">
+          <Button variant="secondary" onClick={() => this.setState({ error: null })}>Réessayer</Button>
+          <Button onClick={() => window.location.reload()}>Recharger la page</Button>
+        </div>
+      </div>
+    )
+  }
+}
+
 export function PageTitle({ title, subtitle, action }) {
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
@@ -258,7 +281,7 @@ export function PhotoGrid({ photos = [], className = 'grid-cols-3 sm:grid-cols-4
 export function FilePicker({ label, files, onChange, max = 5 }) {
   const id = useId()
   return (
-    <div>
+    <div className="relative">
       <span className="mb-1.5 block text-sm font-medium text-slate-700">
         {label} <span className="font-normal text-slate-400">(facultatif, {max} maximum)</span>
       </span>

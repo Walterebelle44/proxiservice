@@ -27,10 +27,10 @@ export default function ArtisanReviews() {
                 <Stars value={profile.data?.rating_avg} />
                 <p className="text-sm text-slate-500">{profile.data?.review_count} avis</p>
               </div>
-              <dl className="grid flex-1 grid-cols-2 gap-x-6 gap-y-2 text-sm">
+              <dl className="grid min-w-0 flex-1 basis-full grid-cols-1 gap-x-6 gap-y-2 text-sm sm:basis-0 sm:grid-cols-2">
                 {CRITERIA.map(({ key, label }) => (
-                  <div key={key} className="flex justify-between gap-2">
-                    <dt className="text-slate-600">{label}</dt>
+                  <div key={key} className="flex min-w-0 justify-between gap-2">
+                    <dt className="truncate text-slate-600">{label}</dt>
                     <dd className="font-bold text-slate-900">{formatRating(profile.data?.[`rating_${key}`])}</dd>
                   </div>
                 ))}
