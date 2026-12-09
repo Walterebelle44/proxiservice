@@ -1,8 +1,8 @@
-import { Search, SearchX } from 'lucide-react'
+import { LocateFixed, Search, SearchX } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import ArtisanCard from '../components/ArtisanCard'
-import { Button, Empty, ErrorBox, Spinner } from '../components/ui'
+import { Button, CardsSkeleton, Empty, ErrorBox, Spinner } from '../components/ui'
 import { api, errorMessage, useFetch } from '../lib/api'
 import { cityOptions } from '../lib/countries'
 import { usePageTitle } from '../lib/usePageTitle'
@@ -36,6 +36,20 @@ export default function Artisans() {
     setParams(next, { replace: true })
   }
 
+  const locate = () => {
+    if (!navigator.geolocation) return setState((s) => ({ ...s, error: 'La géolocalisation n\'est pas supportée par ce navigateur.' }))
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const next = new URLSearchParams(params)
+        next.set('ordering', 'distance')
+        next.set('lat', pos.coords.latitude.toFixed(5))
+        next.set('lng', pos.coords.longitude.toFixed(5))
+        setParams(next, { replace: true })
+      },
+      () => setState((s) => ({ ...s, error: 'Position indisponible — autorisez la géolocalisation dans le navigateur.' })),
+    )
+  }
+
   const loadMore = () => {
     const page = state.page + 1
     setState((s) => ({ ...s, loading: true }))
@@ -44,7 +58,9 @@ export default function Artisans() {
       .catch((error) => setState((s) => ({ ...s, loading: false, error: errorMessage(error) })))
   }
 
-  const cities = cityOptions(zones.data || [])
+  const country = params.get('country') || ''
+  const countries = [...new Set((zones.data || []).map((z) => z.country).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'))
+  const cities = cityOptions((zones.data || []).filter((z) => !country || (z.country || '').toLowerCase() === country.toLowerCase()))
   const category = params.get('category') || ''
 
   return (
@@ -88,6 +104,23 @@ export default function Artisans() {
       </div>
 
       <div className="mb-5 flex flex-wrap items-center gap-2">
+        {countries.length > 1 && (
+          <select
+            aria-label="Pays"
+            className={SELECT}
+            value={country}
+            onChange={(e) => {
+              const next = new URLSearchParams(params)
+              if (e.target.value) next.set('country', e.target.value)
+              else next.delete('country')
+              next.delete('city')
+              setParams(next, { replace: true })
+            }}
+          >
+            <option value="">Tous les pays</option>
+            {countries.map((name) => <option key={name}>{name}</option>)}
+          </select>
+        )}
         <select aria-label="Ville" className={SELECT} value={params.get('city') || ''} onChange={(e) => update('city', e.target.value)}>
           <option value="">Toutes les villes</option>
           {cities.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
@@ -104,6 +137,9 @@ export default function Artisans() {
           <option value="reviews">Tri : nombre d'avis</option>
           <option value="recent">Tri : plus récents</option>
         </select>
+        <button type="button" onClick={locate} className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2.5 text-sm font-semibold ${params.get('ordering') === 'distance' ? 'border-emerald-600 bg-emerald-50 text-emerald-800' : 'border-slate-300 bg-white text-slate-600'}`}>
+          <LocateFixed className="size-4" /> Près de moi
+        </button>
         <label className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm">
           <input type="checkbox" className="size-4 accent-emerald-700" checked={params.get('available') === '1'} onChange={(e) => update('available', e.target.checked ? '1' : '')} />
           Disponibles
@@ -119,7 +155,8 @@ export default function Artisans() {
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         {state.items.map((artisan) => <ArtisanCard key={artisan.id} artisan={artisan} />)}
       </div>
-      {state.loading && <Spinner />}
+      {state.loading && !state.items.length && <CardsSkeleton />}
+      {state.loading && state.items.length > 0 && <Spinner />}
       {!state.loading && !state.error && state.count === 0 && (
         <Empty icon={SearchX} title="Aucun artisan ne correspond" action={<Button variant="secondary" onClick={() => { setQuery(''); setParams({}) }}>Effacer les filtres</Button>}>
           Essayez un autre métier, une autre ville ou retirez un filtre.

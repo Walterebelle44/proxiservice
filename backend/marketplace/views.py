@@ -292,6 +292,8 @@ class ArtisanListView(generics.ListAPIView):
         qs = visible_artisans()
         if params.get("category"):
             qs = qs.filter(categories__slug=params["category"])
+        if params.get("country"):
+            qs = qs.filter(zone__country__iexact=params["country"].strip())
         if params.get("city"):
             qs = qs.filter(zone__city=params["city"])
         if params.get("zone", "").isdigit():
@@ -313,7 +315,20 @@ class ArtisanListView(generics.ListAPIView):
                     | Q(specialties__icontains=word) | Q(description__icontains=word)
                     | Q(categories__name__icontains=word) | Q(zone__district__icontains=word)
                 )
-        return qs.distinct().order_by(*ORDERINGS.get(params.get("ordering"), ORDERINGS["ranking"]), "id")
+        qs = qs.distinct().order_by(*ORDERINGS.get(params.get("ordering"), ORDERINGS["ranking"]), "id")
+        try:
+            lat, lng = float(params["lat"]), float(params["lng"])
+        except (KeyError, TypeError, ValueError):
+            return qs
+        profiles = list(qs)
+        for profile in profiles:
+            profile.distance_km = (
+                services.haversine_km(lat, lng, profile.latitude, profile.longitude)
+                if profile.latitude is not None and profile.longitude is not None else None
+            )
+        if params.get("ordering") == "distance":
+            profiles.sort(key=lambda p: (p.distance_km is None, p.distance_km or 0, -p.ranking_score))
+        return profiles
 
 
 class ArtisanDetailView(generics.RetrieveAPIView):
@@ -438,7 +453,7 @@ class RequestListCreateView(generics.ListCreateAPIView):
         req = serializer.save(client=user)
         services.notify(
             req.artisan.user, "request_new", "Nouvelle demande" + (" urgente" if req.urgent else ""),
-            f"{user.full_name} : {req.description[:120]}", f"/demandes/{req.id}",
+            f"{user.full_name} : {req.description[:120]}", f"/demandes/{req.id}", email=True,
         )
 
 
@@ -501,7 +516,7 @@ class ReviewView(APIView):
         services.recompute_profile(req.artisan)
         services.notify(
             req.artisan.user, "review_new", "Nouvel avis reçu",
-            f"{request.user.full_name} vous a attribué {review.rating:.1f}/5.", f"/demandes/{req.id}",
+            f"{request.user.full_name} vous a attribué {review.rating:.1f}/5.", f"/demandes/{req.id}", email=True,
         )
         return Response(ReviewSerializer(review, context={"request": request}).data, status=status.HTTP_201_CREATED)
 
@@ -629,11 +644,11 @@ class AdminArtisanDecisionView(APIView):
             profile.validation_status = V.VALIDATED
             profile.validated_at = profile.validated_at or timezone.now()
             profile.rejection_reason = ""
-            services.notify(profile.user, "profile_validated", "Profil validé", "Votre profil est maintenant visible par les clients.", link)
+            services.notify(profile.user, "profile_validated", "Profil validé", "Votre profil est maintenant visible par les clients.", link, email=True)
         elif decision == "reject":
             profile.validation_status = V.REJECTED
             profile.rejection_reason = str(request.data.get("reason", ""))[:255]
-            services.notify(profile.user, "profile_rejected", "Profil non validé", profile.rejection_reason or "Complétez vos justificatifs.", link)
+            services.notify(profile.user, "profile_rejected", "Profil non validé", profile.rejection_reason or "Complétez vos justificatifs.", link, email=True)
         else:
             raise ValidationError({"detail": "Décision inconnue."})
         services.recompute_profile(profile)

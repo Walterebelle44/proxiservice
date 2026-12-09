@@ -1,6 +1,6 @@
 import { Search } from 'lucide-react'
 import { useState } from 'react'
-import { Button, Card, ErrorBox, Loadable, PageTitle, Tabs } from '../../components/ui'
+import { Button, Card, ErrorBox, Loadable, PageTitle, Tabs, useConfirm, useToast } from '../../components/ui'
 import { errorMessage, post, useFetch } from '../../lib/api'
 import { formatDate } from '../../lib/constants'
 import { usePageTitle } from '../../lib/usePageTitle'
@@ -15,14 +15,19 @@ export default function AdminUsers() {
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
   const [error, setError] = useState('')
+  const ask = useConfirm()
+  const toast = useToast()
   const users = useFetch(`/admin/users/?role=${role}&q=${encodeURIComponent(search)}&page=${page}&page_size=20`)
 
-  const act = (user) => {
+  const act = async (user) => {
     const action = user.is_active ? 'suspend' : 'reactivate'
-    if (user.is_active && !window.confirm(`Suspendre le compte de ${user.full_name} ? Il ne pourra plus se connecter.`)) return
+    if (user.is_active && !(await ask(`Suspendre le compte de ${user.full_name} ? Il ne pourra plus se connecter.`))) return
     setError('')
     post(`/admin/users/${user.id}/${action}/`)
-      .then((updated) => users.setData((data) => ({ ...data, results: data.results.map((item) => (item.id === updated.id ? updated : item)) })))
+      .then((updated) => {
+        users.setData((data) => ({ ...data, results: data.results.map((item) => (item.id === updated.id ? updated : item)) }))
+        toast(user.is_active ? 'Compte suspendu.' : 'Compte réactivé.')
+      })
       .catch((failure) => setError(errorMessage(failure)))
   }
 

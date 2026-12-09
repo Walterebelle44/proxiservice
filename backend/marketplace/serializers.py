@@ -172,13 +172,18 @@ class ArtisanListSerializer(serializers.ModelSerializer):
     photo = serializers.ImageField(source="user.photo", read_only=True)
     categories = CategorySerializer(many=True, read_only=True)
     zone = ZoneSerializer(read_only=True)
+    distance_km = serializers.SerializerMethodField()
 
     class Meta:
         model = ArtisanProfile
         fields = [
             "id", "name", "photo", "categories", "zone", "rating_avg", "review_count", "completed_count", "badges",
-            "available", "years_experience", "specialties", "description",
+            "available", "years_experience", "specialties", "description", "distance_km",
         ]
+
+    def get_distance_km(self, profile):
+        distance = getattr(profile, "distance_km", None)
+        return round(distance, 1) if distance is not None else None
 
 
 class ArtisanDetailSerializer(ArtisanListSerializer):

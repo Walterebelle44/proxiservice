@@ -93,6 +93,12 @@ npx oxlint                            # lint (⚠️ à lancer dans frontend/, p
 | `DJANGO_SECRET_KEY` | clé de dev | Clé secrète Django — **à définir en production** |
 | `DJANGO_DEBUG` | `1` | `0` en production |
 | `DJANGO_ALLOWED_HOSTS` | `localhost,127.0.0.1` | Hôtes autorisés, séparés par des virgules |
+| `DJANGO_DATABASE_URL` | _(SQLite local)_ | `postgres://user:pass@hote:5432/base` pour PostgreSQL |
+| `DJANGO_SITE_URL` | `http://localhost:5173` | URL publique utilisée dans les liens des e-mails |
+| `DJANGO_EMAIL_BACKEND` | console (dev) / smtp (prod) | Backend d'envoi des e-mails |
+| `DJANGO_EMAIL_HOST` / `PORT` / `HOST_USER` / `HOST_PASSWORD` / `USE_TLS` | localhost:25, TLS activé | Paramètres SMTP en production |
+| `DJANGO_DEFAULT_FROM_EMAIL` | `ProxiService <noreply@…>` | Expéditeur des e-mails |
+| `DJANGO_SECURE_SSL_REDIRECT` | `1` (hors DEBUG) | Forcer HTTPS en production |
 | `VITE_BACKEND_URL` | `http://127.0.0.1:8000` | Cible du proxy `/api` et `/media` du serveur Vite |
 
 En développement (`DEBUG`), la réinitialisation du mot de passe affiche le lien directement dans l'interface (`dev_link`) et l'e-mail part sur la console ; en production il est envoyé par e-mail via SMTP.
@@ -115,16 +121,20 @@ Format : JSON, authentification `Authorization: Bearer <access>` (refresh via `a
 ## Fonctionnalités (V1)
 
 - Authentification par téléphone + mot de passe (JWT), réinitialisation par e-mail, rôles client / artisan / administrateur
-- Recherche et filtres : métier, ville, note minimale, disponibilité, tri par pertinence
-- Profil artisan : portfolio, tarifs indicatifs, justificatifs, carte de la zone d'intervention (OpenStreetMap), disponibilité — visible après validation admin
+- Recherche et filtres : métier, pays, ville, note minimale, disponibilité, tri par pertinence ou **par distance** (géolocalisation « Près de moi »)
+- Profil artisan : portfolio, tarifs indicatifs, justificatifs, carte de la zone d'intervention (OpenStreetMap, position via GPS ou recherche d'adresse), disponibilité — visible après validation admin
 - Demandes de prestation : cycle de vie complet, devis, messagerie, contact débloqué à l'acceptation, expirations automatiques
 - Notation vérifiée : 4 critères, un seul avis par prestation, modifiable 48 h, score bayésien, badges automatiques, réponse de l'artisan
-- Signalements et modération, notifications in-app, favoris, pages légales (CGU, confidentialité)
+- Notifications in-app **et par e-mail** (nouvelle demande, acceptation/refus, fin de prestation, avis, validation du profil — si le compte a une adresse e-mail)
+- Signalements et modération, favoris, pages légales (CGU, confidentialité)
+- SEO : balises Open Graph et JSON-LD `LocalBusiness` sur les profils, bouton partager, titres par page
+- Mode sombre (bascule dans l'en-tête, mémorisée), toasts de confirmation, boîtes de dialogue stylisées
+- Jauge de complétion du profil artisan pour guider vers la validation
 - Back-office : validation des artisans, suspension des comptes, catalogue (métiers/zones), statistiques
 
 ## Hors périmètre de la V1 (évolutions prévues)
 
-Vérification par SMS (OTP), application mobile native React Native, paiement Mobile Money, notifications push/e-mail réels — voir cahier des charges, section « Évolutions ».
+Vérification par SMS (OTP), application mobile native React Native, paiement Mobile Money, notifications push — voir cahier des charges, section « Évolutions ».
 
 ## Structure du projet
 

@@ -1,7 +1,9 @@
 import statistics
 from datetime import timedelta
+from math import asin, cos, radians, sin, sqrt
 
 from django.conf import settings
+from django.core.mail import send_mail
 from django.db import IntegrityError
 from django.db.models import Avg, Count
 from django.utils import timezone
@@ -22,8 +24,26 @@ BADGE_REACTIVE_HOURS = 2
 BADGE_REACTIVE_MIN_RESPONSES = 3
 
 
-def notify(user, kind, title, body="", link=""):
+def notify(user, kind, title, body="", link="", email=False):
     Notification.objects.create(user=user, kind=kind, title=title, body=body[:255], link=link)
+    if email:
+        send_email(user, title, body, link)
+
+
+def send_email(user, title, body, link=""):
+    """Notification par e-mail — silencieuse si l'utilisateur n'a pas d'adresse."""
+    if not user.email:
+        return
+    url = f"{settings.SITE_URL}{link}" if link else settings.SITE_URL
+    text = f"Bonjour {user.first_name},\n\n{body}\n\n{url}\n\n— L'équipe ProxiService"
+    send_mail(f"ProxiService — {title}", text, settings.DEFAULT_FROM_EMAIL, [user.email], fail_silently=True)
+
+
+def haversine_km(lat1, lng1, lat2, lng2):
+    """Distance à vol d'oiseau entre deux points GPS."""
+    dlat, dlng = radians(lat2 - lat1), radians(lng2 - lng1)
+    a = sin(dlat / 2) ** 2 + cos(radians(lat1)) * cos(radians(lat2)) * sin(dlng / 2) ** 2
+    return 6371 * 2 * asin(sqrt(a))
 
 
 def resolve_zone(country="", city="", district=""):
@@ -113,6 +133,7 @@ def apply_timeouts():
         notify(
             req.client, "request_expired", "Demande expirée",
             f"{req.artisan.user.full_name} n'a pas répondu à temps. Essayez un autre artisan.", f"/demandes/{req.id}",
+            email=True,
         )
     stale = ServiceRequest.objects.filter(
         status=S.FINISHED, finished_at__lt=now - timedelta(days=settings.AUTO_CONFIRM_DAYS)
@@ -124,7 +145,7 @@ def apply_timeouts():
         recompute_profile(req.artisan)
         notify(
             req.client, "review_reminder", "Prestation confirmée automatiquement",
-            "Donnez votre avis sur cette prestation.", f"/demandes/{req.id}",
+            "Donnez votre avis sur cette prestation.", f"/demandes/{req.id}", email=True,
         )
     return len(expired), len(stale)
 
@@ -166,16 +187,16 @@ def perform_action(req, user, action, data):
             if req.quote_amount < 0:
                 raise ValidationError({"quote_amount": "Montant invalide."})
         req.quote_delay = str(data.get("quote_delay", ""))[:80]
-        notify(req.client, "request_accepted", "Demande acceptée", f"{artisan_name} a accepté votre demande.", link)
+        notify(req.client, "request_accepted", "Demande acceptée", f"{artisan_name} a accepté votre demande.", link, email=True)
     elif action == "refuse":
         req.responded_at = now
         req.close_reason = str(data.get("reason", ""))[:255]
-        notify(req.client, "request_refused", "Demande refusée", f"{artisan_name} n'est pas disponible pour cette demande.", link)
+        notify(req.client, "request_refused", "Demande refusée", f"{artisan_name} n'est pas disponible pour cette demande.", link, email=True)
     elif action == "start":
         notify(req.client, "request_started", "Prestation démarrée", f"{artisan_name} a commencé le travail.", link)
     elif action == "finish":
         req.finished_at = now
-        notify(req.client, "request_finished", "Prestation terminée ?", f"{artisan_name} a déclaré la prestation terminée. Confirmez et donnez votre avis.", link)
+        notify(req.client, "request_finished", "Prestation terminée ?", f"{artisan_name} a déclaré la prestation terminée. Confirmez et donnez votre avis.", link, email=True)
     elif action == "confirm":
         req.confirmed_at = now
         notify(req.artisan.user, "request_confirmed", "Prestation confirmée", f"{req.client.full_name} a confirmé la fin de la prestation.", link)

@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import Layout from './components/Layout'
-import { Button, Empty, ErrorBoundary, Spinner } from './components/ui'
+import { AppProviders, Button, Empty, ErrorBoundary, Spinner } from './components/ui'
 import { AuthProvider, homeFor, useAuth } from './lib/auth'
 import { usePageTitle } from './lib/usePageTitle'
 import Account from './pages/Account'
@@ -72,6 +72,7 @@ export default function App() {
     <AuthProvider>
       <BrowserRouter>
         <ScrollToTop />
+        <AppProviders>
         <Boundary>
           <Routes>
           <Route element={<Layout />}>
@@ -103,6 +104,7 @@ export default function App() {
           </Route>
           </Routes>
         </Boundary>
+        </AppProviders>
       </BrowserRouter>
     </AuthProvider>
   )

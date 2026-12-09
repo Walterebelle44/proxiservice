@@ -1,5 +1,5 @@
-import { AlertCircle, Loader2, Star, X } from 'lucide-react'
-import { Component, useEffect, useId } from 'react'
+import { AlertCircle, CheckCircle2, Loader2, Star, X } from 'lucide-react'
+import { Component, createContext, useContext, useEffect, useId, useState } from 'react'
 import { BADGES, STATUS, categoryStyle, formatRating } from '../lib/constants'
 
 const cx = (...parts) => parts.filter(Boolean).join(' ')
@@ -296,6 +296,81 @@ export function FilePicker({ label, files, onChange, max = 5 }) {
         className="sr-only"
         onChange={(event) => onChange([...event.target.files].slice(0, max))}
       />
+    </div>
+  )
+}
+
+const ToastContext = createContext(null)
+const ConfirmContext = createContext(null)
+
+export function AppProviders({ children }) {
+  const [toasts, setToasts] = useState([])
+  const [confirm, setConfirm] = useState(null)
+
+  const toast = (message, kind = 'success') => {
+    const id = Date.now() + Math.random()
+    setToasts((list) => [...list, { id, message, kind }])
+    setTimeout(() => setToasts((list) => list.filter((t) => t.id !== id)), 4000)
+  }
+  const ask = (message) => new Promise((resolve) => setConfirm({ message, resolve }))
+  const answer = (value) => {
+    confirm?.resolve(value)
+    setConfirm(null)
+  }
+
+  return (
+    <ToastContext.Provider value={toast}>
+      <ConfirmContext.Provider value={ask}>
+        {children}
+        <div className="pointer-events-none fixed bottom-20 left-1/2 z-50 w-full max-w-sm -translate-x-1/2 space-y-2 px-4 md:bottom-6 md:left-auto md:right-6 md:translate-x-0 md:px-0" role="status" aria-live="polite">
+          {toasts.map((t) => (
+            <div
+              key={t.id}
+              className={`pointer-events-auto flex items-center gap-2.5 rounded-2xl px-4 py-3 text-sm font-semibold shadow-xl ${
+                t.kind === 'error' ? 'bg-rose-600 text-white' : 'bg-slate-900 text-white'
+              }`}
+            >
+              {t.kind === 'error' ? <AlertCircle className="size-5 shrink-0" /> : <CheckCircle2 className="size-5 shrink-0 text-emerald-400" />}
+              <span className="min-w-0 flex-1">{t.message}</span>
+            </div>
+          ))}
+        </div>
+        {confirm && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4" role="alertdialog" aria-modal="true" aria-label={confirm.message}>
+            <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-5 shadow-xl">
+              <p className="text-sm font-semibold text-slate-900">{confirm.message}</p>
+              <div className="mt-4 flex justify-end gap-2">
+                <Button variant="secondary" size="sm" onClick={() => answer(false)} autoFocus>Annuler</Button>
+                <Button variant="danger" size="sm" onClick={() => answer(true)}>Confirmer</Button>
+              </div>
+            </div>
+          </div>
+        )}
+      </ConfirmContext.Provider>
+    </ToastContext.Provider>
+  )
+}
+
+export const useToast = () => useContext(ToastContext) || (() => {})
+export const useConfirm = () => useContext(ConfirmContext) || (() => Promise.resolve(false))
+
+export function Skeleton({ className }) {
+  return <div aria-hidden className={cx('animate-pulse rounded-lg bg-slate-200', className)} />
+}
+
+export function CardsSkeleton({ count = 4 }) {
+  return (
+    <div className="grid grid-cols-1 gap-3 md:grid-cols-2" aria-hidden>
+      {Array.from({ length: count }, (_, i) => (
+        <div key={i} className="flex gap-4 rounded-2xl border border-slate-200 bg-white p-4">
+          <Skeleton className="size-16 shrink-0 rounded-full" />
+          <div className="flex-1 space-y-2.5 pt-1">
+            <Skeleton className="h-4 w-2/3" />
+            <Skeleton className="h-3.5 w-1/2" />
+            <Skeleton className="h-3.5 w-1/3" />
+          </div>
+        </div>
+      ))}
     </div>
   )
 }
