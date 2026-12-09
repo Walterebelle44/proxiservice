@@ -2,6 +2,7 @@ import { CheckSquare, MapPin, Square } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { useCompare } from '../lib/compare'
+import { countryName } from '../lib/countries'
 import { Avatar, Badges, Rating } from './ui'
 
 export default function ArtisanCard({ artisan, rank }) {
@@ -34,7 +35,7 @@ export default function ArtisanCard({ artisan, rank }) {
           <Rating value={artisan.rating_avg} count={artisan.review_count} />
           <span className="inline-flex items-center gap-1 text-sm text-slate-500">
             <MapPin className="size-3.5" />
-            {[artisan.zone.district, artisan.zone.city, artisan.zone.country].filter(Boolean).join(', ')}
+            {[artisan.zone.district, artisan.zone.city, countryName(artisan.zone.country)].filter(Boolean).join(', ')}
             {artisan.distance_km != null && <span className="font-semibold text-emerald-700">· {t('artisan.distance_km', { km: String(artisan.distance_km).replace('.', ',') })}</span>}
           </span>
         </div>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { COUNTRIES, cityOptions } from './countries'
+import { COUNTRIES, cityOptions, countryName, countryOptions } from './countries'
 
 describe('COUNTRIES', () => {
   it('couvre le monde entier avec des noms français triés', () => {
@@ -27,11 +27,21 @@ describe('cityOptions', () => {
   })
 
   it('suffixe le pays quand une ville existe dans plusieurs pays', () => {
-    const paris = cityOptions(zones).find((o) => o.value === 'Paris')
+    const paris = cityOptions(zones, 'fr').find((o) => o.value === 'Paris')
     expect(paris.label).toContain('France')
     expect(paris.label).toContain('États-Unis')
     const douala = cityOptions(zones).find((o) => o.value === 'Douala')
     expect(douala.label).toBe('Douala')
+  })
+
+  it('localise les noms de pays dans la langue demandée', () => {
+    const paris = cityOptions(zones, 'en').find((o) => o.value === 'Paris')
+    expect(paris.label).toContain('United States')
+    expect(paris.label).toContain('France')
+    expect(countryName('Cameroun', 'en')).toBe('Cameroon')
+    expect(countryName('Cameroun', 'fr')).toBe('Cameroun')
+    expect(countryName('Atlantide', 'en')).toBe('Atlantide')
+    expect(countryOptions().every((o) => o.value && o.label)).toBe(true)
   })
 
   it('gère une liste vide', () => {

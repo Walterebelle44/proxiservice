@@ -1,6 +1,7 @@
 from django.conf import settings
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
+from django.utils.translation import gettext_lazy as _
 
 STARS = [MinValueValidator(1), MaxValueValidator(5)]
 
@@ -33,9 +34,9 @@ class Zone(models.Model):
 
 class ArtisanProfile(models.Model):
     class Validation(models.TextChoices):
-        PENDING = "PENDING", "En attente"
-        VALIDATED = "VALIDATED", "Validé"
-        REJECTED = "REJECTED", "Rejeté"
+        PENDING = "PENDING", _("En attente")
+        VALIDATED = "VALIDATED", _("Validé")
+        REJECTED = "REJECTED", _("Rejeté")
 
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="artisan_profile")
     categories = models.ManyToManyField(Category, related_name="artisans")
@@ -70,9 +71,9 @@ class ArtisanProfile(models.Model):
 
 class Document(models.Model):
     class Kind(models.TextChoices):
-        ID = "ID", "Pièce d'identité"
-        DIPLOMA = "DIPLOMA", "Diplôme"
-        CERTIFICATE = "CERTIFICATE", "Attestation"
+        ID = "ID", _("Pièce d'identité")
+        DIPLOMA = "DIPLOMA", _("Diplôme")
+        CERTIFICATE = "CERTIFICATE", _("Attestation")
 
     profile = models.ForeignKey(ArtisanProfile, on_delete=models.CASCADE, related_name="documents")
     kind = models.CharField(max_length=12, choices=Kind.choices, default=Kind.ID)
@@ -99,15 +100,15 @@ class Rate(models.Model):
 
 class ServiceRequest(models.Model):
     class Status(models.TextChoices):
-        PENDING = "PENDING", "En attente"
-        ACCEPTED = "ACCEPTED", "Acceptée"
-        IN_PROGRESS = "IN_PROGRESS", "En cours"
-        FINISHED = "FINISHED", "Terminée (à confirmer)"
-        DONE = "DONE", "Terminée"
-        REVIEWED = "REVIEWED", "Notée"
-        REFUSED = "REFUSED", "Refusée"
-        EXPIRED = "EXPIRED", "Expirée"
-        CANCELLED = "CANCELLED", "Annulée"
+        PENDING = "PENDING", _("En attente")
+        ACCEPTED = "ACCEPTED", _("Acceptée")
+        IN_PROGRESS = "IN_PROGRESS", _("En cours")
+        FINISHED = "FINISHED", _("Terminée (à confirmer)")
+        DONE = "DONE", _("Terminée")
+        REVIEWED = "REVIEWED", _("Notée")
+        REFUSED = "REFUSED", _("Refusée")
+        EXPIRED = "EXPIRED", _("Expirée")
+        CANCELLED = "CANCELLED", _("Annulée")
 
     client = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="service_requests")
     artisan = models.ForeignKey(ArtisanProfile, on_delete=models.CASCADE, related_name="service_requests")
@@ -146,8 +147,8 @@ class Message(models.Model):
 
 class Review(models.Model):
     class Status(models.TextChoices):
-        PUBLISHED = "PUBLISHED", "Publié"
-        HIDDEN = "HIDDEN", "Masqué"
+        PUBLISHED = "PUBLISHED", _("Publié")
+        HIDDEN = "HIDDEN", _("Masqué")
 
     request = models.OneToOneField(ServiceRequest, on_delete=models.CASCADE, related_name="review")
     quality = models.PositiveSmallIntegerField(validators=STARS)
@@ -186,9 +187,9 @@ class Favorite(models.Model):
 
 class Report(models.Model):
     class Status(models.TextChoices):
-        OPEN = "OPEN", "Ouvert"
-        RESOLVED = "RESOLVED", "Traité"
-        REJECTED = "REJECTED", "Rejeté"
+        OPEN = "OPEN", _("Ouvert")
+        RESOLVED = "RESOLVED", _("Traité")
+        REJECTED = "REJECTED", _("Rejeté")
 
     author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="reports")
     review = models.ForeignKey(Review, on_delete=models.CASCADE, null=True, blank=True, related_name="reports")
@@ -207,8 +208,9 @@ class Report(models.Model):
 class Notification(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="notifications")
     kind = models.CharField(max_length=30)
-    title = models.CharField(max_length=120)
+    title = models.CharField(max_length=120, blank=True)
     body = models.CharField(max_length=255, blank=True)
+    params = models.JSONField(default=dict, blank=True)
     link = models.CharField(max_length=120, blank=True)
     read = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)

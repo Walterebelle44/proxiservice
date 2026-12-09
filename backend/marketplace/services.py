@@ -6,10 +6,12 @@ from django.conf import settings
 from django.core.mail import send_mail
 from django.db import IntegrityError
 from django.db.models import Avg, Count
-from django.utils import timezone
+from django.utils import translation, timezone
+from django.utils.translation import gettext as _
 from rest_framework.exceptions import PermissionDenied, ValidationError
 
 from .models import ArtisanProfile, Notification, Review, ServiceRequest, Zone
+from .strings import render_notification
 
 S = ServiceRequest.Status
 COMPLETED = [S.DONE, S.REVIEWED]
@@ -24,10 +26,13 @@ BADGE_REACTIVE_HOURS = 2
 BADGE_REACTIVE_MIN_RESPONSES = 3
 
 
-def notify(user, kind, title, body="", link="", email=False):
-    Notification.objects.create(user=user, kind=kind, title=title, body=body[:255], link=link)
+def notify(user, kind, link="", email=False, **params):
+    Notification.objects.create(user=user, kind=kind, params=params, link=link)
     if email:
-        send_email(user, title, body, link)
+        with translation.override(user.language):
+            rendered = render_notification(kind, params)
+            if rendered:
+                send_email(user, rendered[0], rendered[1], link)
 
 
 def send_email(user, title, body, link=""):
@@ -35,7 +40,9 @@ def send_email(user, title, body, link=""):
     if not user.email:
         return
     url = f"{settings.SITE_URL}{link}" if link else settings.SITE_URL
-    text = f"Bonjour {user.first_name},\n\n{body}\n\n{url}\n\n— L'équipe ProxiService"
+    text = _("Bonjour {name},\n\n{body}\n\n{url}\n\n— L'équipe ProxiService").format(
+        name=user.first_name, body=body, url=url
+    )
     send_mail(f"ProxiService — {title}", text, settings.DEFAULT_FROM_EMAIL, [user.email], fail_silently=True)
 
 
@@ -131,9 +138,8 @@ def apply_timeouts():
         req.status = S.EXPIRED
         req.save(update_fields=["status"])
         notify(
-            req.client, "request_expired", "Demande expirée",
-            f"{req.artisan.user.full_name} n'a pas répondu à temps. Essayez un autre artisan.", f"/demandes/{req.id}",
-            email=True,
+            req.client, "request_expired", f"/demandes/{req.id}",
+            email=True, name=req.artisan.user.full_name,
         )
     stale = ServiceRequest.objects.filter(
         status=S.FINISHED, finished_at__lt=now - timedelta(days=settings.AUTO_CONFIRM_DAYS)
@@ -143,10 +149,7 @@ def apply_timeouts():
         req.confirmed_at = now
         req.save(update_fields=["status", "confirmed_at"])
         recompute_profile(req.artisan)
-        notify(
-            req.client, "review_reminder", "Prestation confirmée automatiquement",
-            "Donnez votre avis sur cette prestation.", f"/demandes/{req.id}", email=True,
-        )
+        notify(req.client, "review_reminder", f"/demandes/{req.id}", email=True)
     return len(expired), len(stale)
 
 
@@ -163,14 +166,14 @@ TRANSITIONS = {
 
 def perform_action(req, user, action, data):
     if action not in TRANSITIONS:
-        raise ValidationError({"detail": "Action inconnue."})
+        raise ValidationError({"detail": _("Action inconnue.")})
     actor, sources, target = TRANSITIONS[action]
     is_client = req.client_id == user.id
     is_artisan = req.artisan.user_id == user.id
     if not ((actor in ("client", "both") and is_client) or (actor in ("artisan", "both") and is_artisan)):
-        raise PermissionDenied("Vous ne pouvez pas effectuer cette action.")
+        raise PermissionDenied(_("Vous ne pouvez pas effectuer cette action."))
     if req.status not in sources:
-        raise ValidationError({"detail": "Cette action n'est pas possible dans l'état actuel de la demande."})
+        raise ValidationError({"detail": _("Cette action n'est pas possible dans l'état actuel de la demande.")})
 
     now = timezone.now()
     link = f"/demandes/{req.id}"
@@ -183,27 +186,27 @@ def perform_action(req, user, action, data):
             try:
                 req.quote_amount = int(amount)
             except (TypeError, ValueError):
-                raise ValidationError({"quote_amount": "Montant invalide."})
+                raise ValidationError({"quote_amount": _("Montant invalide.")})
             if req.quote_amount < 0:
-                raise ValidationError({"quote_amount": "Montant invalide."})
+                raise ValidationError({"quote_amount": _("Montant invalide.")})
         req.quote_delay = str(data.get("quote_delay", ""))[:80]
-        notify(req.client, "request_accepted", "Demande acceptée", f"{artisan_name} a accepté votre demande.", link, email=True)
+        notify(req.client, "request_accepted", link, email=True, name=artisan_name)
     elif action == "refuse":
         req.responded_at = now
         req.close_reason = str(data.get("reason", ""))[:255]
-        notify(req.client, "request_refused", "Demande refusée", f"{artisan_name} n'est pas disponible pour cette demande.", link, email=True)
+        notify(req.client, "request_refused", link, email=True, name=artisan_name)
     elif action == "start":
-        notify(req.client, "request_started", "Prestation démarrée", f"{artisan_name} a commencé le travail.", link)
+        notify(req.client, "request_started", link, name=artisan_name)
     elif action == "finish":
         req.finished_at = now
-        notify(req.client, "request_finished", "Prestation terminée ?", f"{artisan_name} a déclaré la prestation terminée. Confirmez et donnez votre avis.", link, email=True)
+        notify(req.client, "request_finished", link, email=True, name=artisan_name)
     elif action == "confirm":
         req.confirmed_at = now
-        notify(req.artisan.user, "request_confirmed", "Prestation confirmée", f"{req.client.full_name} a confirmé la fin de la prestation.", link)
+        notify(req.artisan.user, "request_confirmed", link, name=req.client.full_name)
     elif action == "cancel":
         req.close_reason = str(data.get("reason", ""))[:255]
         other = req.artisan.user if is_client else req.client
-        notify(other, "request_cancelled", "Demande annulée", f"{user.full_name} a annulé la demande.", link)
+        notify(other, "request_cancelled", link, name=user.full_name)
     req.save()
     if action in ("accept", "refuse", "confirm"):
         recompute_profile(req.artisan)

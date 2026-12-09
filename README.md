@@ -131,6 +131,9 @@ Format : JSON, authentification `Authorization: Bearer <access>` (refresh via `a
 - SEO : balises Open Graph et JSON-LD `LocalBusiness` sur les profils, bouton partager, titres par page
 - Mode sombre (bascule dans l'en-tête, mémorisée), toasts de confirmation, boîtes de dialogue stylisées
 - **Interface bilingue FR / EN** : bascule dans l'en-tête, détection de la langue du navigateur, préférence mémorisée (i18next + `react-i18next`, locales `src/locales/`)
+  - **API traduite** : `Accept-Language` envoyé par le front, gettext côté Django (`backend/locale/en/`), erreurs et libellés de statut localisés
+  - **Notifications** stockées par clé + paramètres et rendues dans la langue du compte (`user.language`, synchronisé à la bascule) — e-mails idem
+  - **Pays affichés dans la langue active** (`Intl.DisplayNames`) tout en restant stockés sous leur nom français canonique ; devis PDF traduit
 - Jauge de complétion du profil artisan pour guider vers la validation
 - Back-office : validation des artisans, suspension des comptes, catalogue (métiers/zones), statistiques
 

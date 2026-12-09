@@ -57,7 +57,7 @@ async function refreshAccess() {
 }
 
 function send(path, method, body) {
-  const headers = {}
+  const headers = { 'Accept-Language': i18n.language?.startsWith('en') ? 'en' : 'fr' }
   if (tokens?.access) headers.Authorization = `Bearer ${tokens.access}`
   const isForm = body instanceof FormData
   if (body && !isForm) headers['Content-Type'] = 'application/json'

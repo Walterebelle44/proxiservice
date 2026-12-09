@@ -5,7 +5,7 @@ import { useSearchParams } from 'react-router-dom'
 import ArtisanCard from '../components/ArtisanCard'
 import { Button, CardsSkeleton, Empty, ErrorBox, Spinner } from '../components/ui'
 import { api, errorMessage, useFetch } from '../lib/api'
-import { cityOptions } from '../lib/countries'
+import { cityOptions, countryName } from '../lib/countries'
 import { usePageTitle } from '../lib/usePageTitle'
 
 const SELECT = 'rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm focus:border-emerald-600 focus:outline-none'
@@ -124,7 +124,7 @@ export default function Artisans() {
             }}
           >
             <option value="">{t('common.all_countries')}</option>
-            {countries.map((name) => <option key={name}>{name}</option>)}
+            {countries.map((name) => <option key={name} value={name}>{countryName(name)}</option>)}
           </select>
         )}
         <select aria-label={t('zone.city')} className={SELECT} value={params.get('city') || ''} onChange={(e) => update('city', e.target.value)}>

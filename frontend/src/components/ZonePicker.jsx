@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useFetch } from '../lib/api'
-import { COUNTRIES } from '../lib/countries'
+import { countryOptions } from '../lib/countries'
 import { Field } from './ui'
 
 const OTHER = '__other__'
@@ -11,7 +11,8 @@ const norm = (value) => (value || '').trim().toLowerCase()
 // à une zone existante, soit { zone_country, zone_city, zone_district } pour une
 // nouvelle zone (créée côté serveur) — fonctionne dans n'importe quel pays.
 export default function ZonePicker({ initial, onChange }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const lang = i18n.language || 'fr'
   const zones = useFetch('/zones/')
   const known = useMemo(() => zones.data || [], [zones.data])
   const [sel, setSel] = useState({ country: initial?.country || 'Cameroun', citySel: '', cityText: '', distSel: '', distText: '' })
@@ -33,11 +34,14 @@ export default function ZonePicker({ initial, onChange }) {
     }
   }
 
-  const countryOptions = useMemo(() => {
-    const list = new Set(COUNTRIES)
-    for (const zone of known) if (zone.country) list.add(zone.country)
-    return [...list].sort((a, b) => a.localeCompare(b, 'fr'))
-  }, [known])
+  // Options pays : valeur canonique (fr) envoyée à l'API, label localisé
+  const countries = useMemo(() => {
+    const list = countryOptions()
+    for (const zone of known) {
+      if (zone.country && !list.some((o) => o.value === zone.country)) list.push({ value: zone.country, label: zone.country })
+    }
+    return list.sort((a, b) => a.label.localeCompare(b.label, lang))
+  }, [known, lang])
 
   function citiesOf(state) {
     return [...new Set(known.filter((z) => norm(z.country) === norm(state.country)).map((z) => z.city))].sort((a, b) => a.localeCompare(b, 'fr'))
@@ -84,7 +88,7 @@ export default function ZonePicker({ initial, onChange }) {
       <legend className="mb-1.5 text-sm font-medium text-slate-700">{t('zone.legend')}</legend>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field as="select" label={t('zone.country')} required value={sel.country} onChange={(e) => update({ country: e.target.value, citySel: '', cityText: '', distSel: '', distText: '' })}>
-          {countryOptions.map((name) => <option key={name} value={name}>{name}</option>)}
+          {countries.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
         </Field>
         {cities.length ? (
           <Field as="select" label={t('zone.city')} required value={sel.citySel} onChange={(e) => update({ citySel: e.target.value, cityText: '', distSel: '', distText: '' })}>

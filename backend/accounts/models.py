@@ -25,6 +25,7 @@ class User(AbstractUser):
     email = models.EmailField(blank=True)
     photo = models.ImageField(upload_to="avatars/", blank=True)
     role = models.CharField(max_length=10, choices=Role.choices, default=Role.CLIENT)
+    language = models.CharField(max_length=5, default="fr")
     deleted_at = models.DateTimeField(null=True, blank=True)
 
     USERNAME_FIELD = "phone"

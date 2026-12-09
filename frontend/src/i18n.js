@@ -16,9 +16,10 @@ i18n
     returnEmptyString: false,
   })
 
-i18n.on('languageChanged', (lng) => {
-  document.documentElement.lang = lng
-})
-document.documentElement.lang = i18n.language || 'fr'
+const setLang = (lng) => {
+  if (typeof document !== 'undefined') document.documentElement.lang = lng
+}
+i18n.on('languageChanged', setLang)
+setLang(i18n.language || 'fr')
 
 export default i18n

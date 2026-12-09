@@ -1,0 +1,357 @@
+# ProxiService — catalogue anglais.
+msgid ""
+msgstr ""
+"Project-Id-Version: proxiservice 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: en\n"
+
+msgid "En attente"
+msgstr "Pending"
+
+msgid "Validé"
+msgstr "Validated"
+
+msgid "Rejeté"
+msgstr "Rejected"
+
+msgid "Pièce d'identité"
+msgstr "ID card"
+
+msgid "Diplôme"
+msgstr "Diploma"
+
+msgid "Attestation"
+msgstr "Certificate"
+
+msgid "Acceptée"
+msgstr "Accepted"
+
+msgid "En cours"
+msgstr "In progress"
+
+msgid "Terminée (à confirmer)"
+msgstr "Finished (pending confirmation)"
+
+msgid "Terminée"
+msgstr "Finished"
+
+msgid "Notée"
+msgstr "Reviewed"
+
+msgid "Refusée"
+msgstr "Declined"
+
+msgid "Expirée"
+msgstr "Expired"
+
+msgid "Annulée"
+msgstr "Cancelled"
+
+msgid "Publié"
+msgstr "Published"
+
+msgid "Masqué"
+msgstr "Hidden"
+
+msgid "Ouvert"
+msgstr "Open"
+
+msgid "Traité"
+msgstr "Resolved"
+
+# --- Notifications ---
+
+msgid "Nouvel artisan à valider"
+msgstr "New artisan to review"
+
+msgid "{name} attend la validation de son profil."
+msgstr "{name} is waiting for profile validation."
+
+msgid "Nouvelle demande"
+msgstr "New request"
+
+msgid "Nouvelle demande urgente"
+msgstr "New urgent request"
+
+msgid "{name} : {text}"
+msgstr "{name}: {text}"
+
+msgid "Demande acceptée"
+msgstr "Request accepted"
+
+msgid "{name} a accepté votre demande."
+msgstr "{name} accepted your request."
+
+msgid "Demande refusée"
+msgstr "Request declined"
+
+msgid "{name} n'est pas disponible pour cette demande."
+msgstr "{name} is not available for this request."
+
+msgid "Prestation démarrée"
+msgstr "Job started"
+
+msgid "{name} a commencé le travail."
+msgstr "{name} started the job."
+
+msgid "Prestation terminée ?"
+msgstr "Job finished?"
+
+msgid "{name} a déclaré la prestation terminée. Confirmez et donnez votre avis."
+msgstr "{name} marked the job as finished. Confirm and leave a review."
+
+msgid "Prestation confirmée"
+msgstr "Job confirmed"
+
+msgid "{name} a confirmé la fin de la prestation."
+msgstr "{name} confirmed the job is done."
+
+msgid "Demande annulée"
+msgstr "Request cancelled"
+
+msgid "{name} a annulé la demande."
+msgstr "{name} cancelled the request."
+
+msgid "Demande expirée"
+msgstr "Request expired"
+
+msgid "{name} n'a pas répondu à temps. Essayez un autre artisan."
+msgstr "{name} did not reply in time. Try another artisan."
+
+msgid "Prestation confirmée automatiquement"
+msgstr "Job confirmed automatically"
+
+msgid "Donnez votre avis sur cette prestation."
+msgstr "Please review this job."
+
+msgid "Message de {name}"
+msgstr "Message from {name}"
+
+msgid "{text}"
+msgstr "{text}"
+
+msgid "Nouvel avis reçu"
+msgstr "New review received"
+
+msgid "{name} vous a attribué {rating}/5."
+msgstr "{name} rated you {rating}/5."
+
+msgid "Réponse à votre avis"
+msgstr "Reply to your review"
+
+msgid "{name} a répondu à votre avis."
+msgstr "{name} replied to your review."
+
+msgid "Avis masqué"
+msgstr "Review hidden"
+
+msgid "Votre avis a été masqué car il ne respecte pas la charte."
+msgstr "Your review was hidden because it violates the guidelines."
+
+msgid "Nouveau signalement"
+msgstr "New report"
+
+msgid "Signalement traité"
+msgstr "Report handled"
+
+msgid "Profil validé"
+msgstr "Profile validated"
+
+msgid "Votre profil est maintenant visible par les clients."
+msgstr "Your profile is now visible to clients."
+
+msgid "Profil non validé"
+msgstr "Profile not validated"
+
+msgid "Complétez vos justificatifs."
+msgstr "Please complete your supporting documents."
+
+# --- E-mail ---
+
+msgid "Bonjour {name},\n\n{body}\n\n{url}\n\n— L'équipe ProxiService"
+msgstr "Hello {name},\n\n{body}\n\n{url}\n\n— The ProxiService team"
+
+msgid "ProxiService - Réinitialisation du mot de passe"
+msgstr "ProxiService - Password reset"
+
+msgid "Bonjour {name},\n\nOuvrez ce lien pour choisir un nouveau mot de passe (valable 1 h) :\n{link}\n\nSi vous n'êtes pas à l'origine de cette demande, ignorez ce message."
+msgstr "Hello {name},\n\nOpen this link to choose a new password (valid for 1 hour):\n{link}\n\nIf you did not request this, ignore this message."
+
+# --- Erreurs API ---
+
+msgid "Identifiant ou mot de passe incorrect."
+msgstr "Incorrect identifier or password."
+
+msgid "Ce compte est suspendu. Contactez l'administrateur."
+msgstr "This account is suspended. Contact the administrator."
+
+msgid "Un administrateur ne peut pas supprimer son compte ici."
+msgstr "An administrator cannot delete their account here."
+
+msgid "Si un compte est associé à cet identifiant, un lien de réinitialisation vient d'être envoyé à son adresse e-mail."
+msgstr "If an account is linked to this identifier, a reset link has just been sent to its e-mail address."
+
+msgid "Ce lien est invalide ou a expiré. Refaites une demande."
+msgstr "This link is invalid or has expired. Please request a new one."
+
+msgid "Mot de passe modifié. Vous pouvez vous connecter."
+msgstr "Password updated. You can now sign in."
+
+msgid "Mot de passe modifié."
+msgstr "Password updated."
+
+msgid "Mot de passe actuel incorrect."
+msgstr "Current password is incorrect."
+
+msgid "Élément utilisé par des artisans ou des demandes : suppression impossible."
+msgstr "Item used by artisans or requests: deletion impossible."
+
+msgid "Le portfolio est limité à {max} photos."
+msgstr "The portfolio is limited to {max} photos."
+
+msgid "Suppression impossible."
+msgstr "Deletion impossible."
+
+msgid "Précisez l'artisan : /favorites/<id>/."
+msgstr "Specify the artisan: /favorites/<id>/."
+
+msgid "Seul un client peut envoyer une demande."
+msgstr "Only a client can send a request."
+
+msgid "Aucun devis n'a été proposé pour cette demande."
+msgstr "No quote has been proposed for this request."
+
+msgid "Cette demande est close."
+msgstr "This request is closed."
+
+msgid "Vous avez déjà noté cette prestation."
+msgstr "You have already reviewed this job."
+
+msgid "Seule une prestation terminée peut être notée."
+msgstr "Only a finished job can be reviewed."
+
+msgid "Le délai pour noter cette prestation est dépassé."
+msgstr "The review deadline for this job has passed."
+
+msgid "Cet avis n'est plus modifiable."
+msgstr "This review can no longer be edited."
+
+msgid "Vous avez déjà répondu à cet avis."
+msgstr "You have already replied to this review."
+
+msgid "La réponse est vide."
+msgstr "The reply is empty."
+
+msgid "Décision inconnue."
+msgstr "Unknown decision."
+
+msgid "Un administrateur ne peut pas être suspendu."
+msgstr "An administrator cannot be suspended."
+
+msgid "Action inconnue."
+msgstr "Unknown action."
+
+msgid "Signalement rejeté"
+msgstr "Report rejected"
+
+msgid "Utilisateur suspendu"
+msgstr "User suspended"
+
+msgid "Vous ne pouvez pas effectuer cette action."
+msgstr "You cannot perform this action."
+
+msgid "Cette action n'est pas possible dans l'état actuel de la demande."
+msgstr "This action is not possible in the request's current state."
+
+msgid "Montant invalide."
+msgstr "Invalid amount."
+
+msgid "Fichier trop volumineux (5 Mo maximum)."
+msgstr "File too large (5 MB maximum)."
+
+msgid "Cet e-mail est déjà utilisé."
+msgstr "This e-mail is already in use."
+
+msgid "Numéro de téléphone invalide."
+msgstr "Invalid phone number."
+
+msgid "Ce numéro est déjà utilisé."
+msgstr "This number is already in use."
+
+msgid "Vous devez accepter les conditions d'utilisation."
+msgstr "You must accept the terms of use."
+
+msgid "Choisissez au moins un métier."
+msgstr "Choose at least one trade."
+
+msgid "Choisissez votre pays, votre ville et votre quartier."
+msgstr "Choose your country, city and neighbourhood."
+
+msgid "Le prix maximum doit dépasser le prix minimum."
+msgstr "The maximum price must exceed the minimum price."
+
+msgid "Format accepté : PDF ou image."
+msgstr "Accepted format: PDF or image."
+
+msgid "Pays, ville et quartier sont requis pour une nouvelle zone."
+msgstr "Country, city and neighbourhood are required for a new zone."
+
+msgid "Cet artisan n'est pas disponible."
+msgstr "This artisan is not available."
+
+msgid "La date souhaitée est déjà passée."
+msgstr "The requested date has already passed."
+
+msgid "Cet artisan n'exerce pas ce métier."
+msgstr "This artisan does not practice this trade."
+
+msgid "Signalez soit un avis, soit un utilisateur."
+msgstr "Report either a review or a user."
+
+msgid "Réservé aux clients."
+msgstr "Clients only."
+
+msgid "Réservé aux artisans."
+msgstr "Artisans only."
+
+msgid "Réservé aux administrateurs."
+msgstr "Administrators only."
+
+# --- PDF devis ---
+
+msgid "Devis de prestation emis via la plateforme"
+msgstr "Service quote issued via the platform"
+
+msgid "Devis n° {id}"
+msgstr "Quote no. {id}"
+
+msgid "Emis le {date}"
+msgstr "Issued on {date}"
+
+msgid "ARTISAN"
+msgstr "ARTISAN"
+
+msgid "CLIENT"
+msgstr "CLIENT"
+
+msgid "Prestation demandée"
+msgstr "Requested service"
+
+msgid "Lieu : {address}  ·  Categorie : {category}"
+msgstr "Location: {address}  ·  Category: {category}"
+
+msgid "URGENT"
+msgstr "URGENT"
+
+msgid "MONTANT PROPOSE"
+msgstr "PROPOSED AMOUNT"
+
+msgid "DELAI ESTIME"
+msgstr "ESTIMATED DELAY"
+
+msgid "A convenir"
+msgstr "To be agreed"
+
+msgid "Devis indicatif emis par l'artisan via ProxiService. La plateforme met en relation les parties et n'est pas partie au contrat : montant et delai restent a convenir entre le client et l'artisan. proxiservice.app"
+msgstr "Indicative quote issued by the artisan via ProxiService. The platform connects the parties and is not a party to the contract: amount and delay remain to be agreed between client and artisan. proxiservice.app"

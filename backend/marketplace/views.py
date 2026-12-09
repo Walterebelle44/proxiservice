@@ -9,7 +9,8 @@ from django.db.models.deletion import ProtectedError
 from django.db.models.functions import TruncMonth
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404
-from django.utils import timezone
+from django.utils import timezone, translation
+from django.utils.translation import gettext as _
 from rest_framework import generics, status, viewsets
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.pagination import PageNumberPagination
@@ -109,12 +110,12 @@ class RegisterView(APIView):
     throttle_scope = "auth"
 
     def post(self, request):
-        serializer = RegisterSerializer(data=request.data)
+        serializer = RegisterSerializer(data=request.data, context={"request": request})
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
         if user.role == "ARTISAN":
             for admin in User.objects.filter(role="ADMIN", is_active=True):
-                services.notify(admin, "artisan_pending", "Nouvel artisan à valider", user.full_name, "/admin/artisans")
+                services.notify(admin, "artisan_pending", "/admin/artisans", name=user.full_name)
         return Response(auth_payload(user, request), status=status.HTTP_201_CREATED)
 
 
@@ -128,9 +129,9 @@ class LoginView(APIView):
         password = str(request.data.get("password", ""))
         user = User.objects.filter(Q(phone=identifier) | Q(email__iexact=identifier)).first() if identifier else None
         if not user or not user.check_password(password):
-            raise ValidationError({"detail": "Identifiant ou mot de passe incorrect."})
+            raise ValidationError({"detail": _("Identifiant ou mot de passe incorrect.")})
         if not user.is_active:
-            raise PermissionDenied("Ce compte est suspendu. Contactez l'administrateur.")
+            raise PermissionDenied(_("Ce compte est suspendu. Contactez l'administrateur."))
         return Response(auth_payload(user, request))
 
 
@@ -150,7 +151,7 @@ class MeView(APIView):
         """RG-15 : le compte est anonymisé, les avis sont conservés."""
         user = request.user
         if user.role == "ADMIN":
-            raise PermissionDenied("Un administrateur ne peut pas supprimer son compte ici.")
+            raise PermissionDenied(_("Un administrateur ne peut pas supprimer son compte ici."))
         user.first_name, user.last_name = "Utilisateur", "supprimé"
         user.phone, user.email = f"supprime-{user.id}", ""
         user.photo = None
@@ -183,18 +184,21 @@ class ForgotPasswordView(APIView):
             .exclude(email="")
             .first()
         )
-        payload = {"detail": "Si un compte est associé à cet identifiant, un lien de réinitialisation vient d'être envoyé à son adresse e-mail."}
+        payload = {"detail": _("Si un compte est associé à cet identifiant, un lien de réinitialisation vient d'être envoyé à son adresse e-mail.")}
         if user:
             uid = urlsafe_base64_encode(force_bytes(user.pk))
             token = default_token_generator.make_token(user)
             link = f"{request.data.get('origin', '').rstrip('/')}/reinitialiser?uid={uid}&token={token}"
-            send_mail(
-                "ProxiService - Réinitialisation du mot de passe",
-                f"Bonjour {user.first_name},\n\nOuvrez ce lien pour choisir un nouveau mot de passe (valable 1 h) :\n{link}\n\nSi vous n'êtes pas à l'origine de cette demande, ignorez ce message.",
-                None,
-                [user.email],
-                fail_silently=True,
-            )
+            with translation.override(user.language):
+                send_mail(
+                    _("ProxiService - Réinitialisation du mot de passe"),
+                    _("Bonjour {name},\n\nOuvrez ce lien pour choisir un nouveau mot de passe (valable 1 h) :\n{link}\n\nSi vous n'êtes pas à l'origine de cette demande, ignorez ce message.").format(
+                        name=user.first_name, link=link
+                    ),
+                    None,
+                    [user.email],
+                    fail_silently=True,
+                )
             if settings.DEBUG:
                 payload["dev_link"] = link
         return Response(payload)
@@ -215,7 +219,7 @@ class ResetPasswordView(APIView):
         except (User.DoesNotExist, ValueError, TypeError, OverflowError):
             user = None
         if not user or not default_token_generator.check_token(user, str(request.data.get("token", ""))):
-            raise ValidationError({"detail": "Ce lien est invalide ou a expiré. Refaites une demande."})
+            raise ValidationError({"detail": _("Ce lien est invalide ou a expiré. Refaites une demande.")})
         new = str(request.data.get("new_password", ""))
         try:
             validate_password(new, user)
@@ -223,7 +227,7 @@ class ResetPasswordView(APIView):
             raise ValidationError({"new_password": exc.messages})
         user.set_password(new)
         user.save()
-        return Response({"detail": "Mot de passe modifié. Vous pouvez vous connecter."})
+        return Response({"detail": _("Mot de passe modifié. Vous pouvez vous connecter.")})
 
 
 class ChangePasswordView(APIView):
@@ -231,7 +235,7 @@ class ChangePasswordView(APIView):
 
     def post(self, request):
         if not request.user.check_password(str(request.data.get("current_password", ""))):
-            raise ValidationError({"current_password": "Mot de passe actuel incorrect."})
+            raise ValidationError({"current_password": _("Mot de passe actuel incorrect.")})
         new = str(request.data.get("new_password", ""))
         try:
             validate_password(new, request.user)
@@ -239,7 +243,7 @@ class ChangePasswordView(APIView):
             raise ValidationError({"new_password": exc.messages})
         request.user.set_password(new)
         request.user.save()
-        return Response({"detail": "Mot de passe modifié."})
+        return Response({"detail": _("Mot de passe modifié.")})
 
 
 # ---------------------------------------------------------------- Catalogue
@@ -250,7 +254,7 @@ class ProtectedDestroyMixin:
         try:
             return super().destroy(request, *args, **kwargs)
         except ProtectedError:
-            raise ValidationError({"detail": "Élément utilisé par des artisans ou des demandes : suppression impossible."})
+            raise ValidationError({"detail": _("Élément utilisé par des artisans ou des demandes : suppression impossible.")})
 
 
 class CategoryViewSet(ProtectedDestroyMixin, viewsets.ModelViewSet):
@@ -372,7 +376,7 @@ class MyProfileItemsView(APIView):
         if kind not in self.kinds:
             raise Http404
         if kind == "portfolio" and profile.portfolio.count() >= settings.MAX_PORTFOLIO:
-            raise ValidationError({"detail": f"Le portfolio est limité à {settings.MAX_PORTFOLIO} photos."})
+            raise ValidationError({"detail": _("Le portfolio est limité à {max} photos.").format(max=settings.MAX_PORTFOLIO)})
         serializer = self.kinds[kind](data=request.data, context={"request": request})
         serializer.is_valid(raise_exception=True)
         serializer.save(profile=profile)
@@ -384,7 +388,7 @@ class MyProfileItemsView(APIView):
     def delete(self, request, kind, pk):
         model = {"portfolio": PortfolioItem, "rates": Rate}.get(kind)
         if model is None:
-            raise ValidationError({"detail": "Suppression impossible."})
+            raise ValidationError({"detail": _("Suppression impossible.")})
         get_object_or_404(model, pk=pk, profile__user=request.user).delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
@@ -411,7 +415,7 @@ class FavoriteView(APIView):
 
     def post(self, request, pk=None):
         if pk is None:
-            return Response({"detail": "Précisez l'artisan : /favorites/<id>/."}, status=status.HTTP_405_METHOD_NOT_ALLOWED)
+            return Response({"detail": _("Précisez l'artisan : /favorites/<id>/.")}, status=status.HTTP_405_METHOD_NOT_ALLOWED)
         profile = get_object_or_404(visible_artisans(), pk=pk)
         favorite, created = Favorite.objects.get_or_create(client=request.user, profile=profile)
         if not created:
@@ -450,11 +454,11 @@ class RequestListCreateView(generics.ListCreateAPIView):
     def perform_create(self, serializer):
         user = self.request.user
         if user.role != "CLIENT":
-            raise PermissionDenied("Seul un client peut envoyer une demande.")
+            raise PermissionDenied(_("Seul un client peut envoyer une demande."))
         req = serializer.save(client=user)
         services.notify(
-            req.artisan.user, "request_new", "Nouvelle demande" + (" urgente" if req.urgent else ""),
-            f"{user.full_name} : {req.description[:120]}", f"/demandes/{req.id}", email=True,
+            req.artisan.user, "request_new_urgent" if req.urgent else "request_new",
+            f"/demandes/{req.id}", email=True, name=user.full_name, text=req.description[:120],
         )
 
 
@@ -481,7 +485,7 @@ class QuotePdfView(APIView):
     def get(self, request, pk):
         req = get_object_or_404(requests_for(request.user), pk=pk)
         if not req.quote_amount:
-            raise ValidationError({"detail": "Aucun devis n'a été proposé pour cette demande."})
+            raise ValidationError({"detail": _("Aucun devis n'a été proposé pour cette demande.")})
         response = HttpResponse(quote_pdf(req), content_type="application/pdf")
         response["Content-Disposition"] = f'attachment; filename="devis-{req.id}.pdf"'
         return response
@@ -497,12 +501,12 @@ class MessageView(APIView):
     def post(self, request, pk):
         req = get_object_or_404(requests_for(request.user), pk=pk)
         if req.status not in services.OPEN:
-            raise ValidationError({"detail": "Cette demande est close."})
+            raise ValidationError({"detail": _("Cette demande est close.")})
         serializer = MessageSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         serializer.save(request=req, author=request.user)
         other = req.artisan.user if req.client_id == request.user.id else req.client
-        services.notify(other, "message", f"Message de {request.user.full_name}", serializer.data["content"], f"/demandes/{req.id}")
+        services.notify(other, "message", f"/demandes/{req.id}", name=request.user.full_name, text=serializer.data["content"][:200])
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
 
@@ -516,11 +520,11 @@ class ReviewView(APIView):
         """RG-09 et RG-10 : un seul avis, sur une prestation terminée, dans le délai imparti."""
         req = get_object_or_404(requests_for(request.user), pk=pk)
         if req.status == S.REVIEWED or hasattr(req, "review"):
-            raise ValidationError({"detail": "Vous avez déjà noté cette prestation."})
+            raise ValidationError({"detail": _("Vous avez déjà noté cette prestation.")})
         if req.status != S.DONE:
-            raise ValidationError({"detail": "Seule une prestation terminée peut être notée."})
+            raise ValidationError({"detail": _("Seule une prestation terminée peut être notée.")})
         if timezone.now() - req.confirmed_at > timedelta(days=settings.REVIEW_WINDOW_DAYS):
-            raise ValidationError({"detail": "Le délai pour noter cette prestation est dépassé."})
+            raise ValidationError({"detail": _("Le délai pour noter cette prestation est dépassé.")})
         serializer = ReviewSerializer(data=request.data, context={"request": request})
         serializer.is_valid(raise_exception=True)
         review = serializer.save(request=req)
@@ -528,8 +532,8 @@ class ReviewView(APIView):
         req.save(update_fields=["status"])
         services.recompute_profile(req.artisan)
         services.notify(
-            req.artisan.user, "review_new", "Nouvel avis reçu",
-            f"{request.user.full_name} vous a attribué {review.rating:.1f}/5.", f"/demandes/{req.id}", email=True,
+            req.artisan.user, "review_new", f"/demandes/{req.id}",
+            email=True, name=request.user.full_name, rating=f"{review.rating:.1f}",
         )
         return Response(ReviewSerializer(review, context={"request": request}).data, status=status.HTTP_201_CREATED)
 
@@ -537,7 +541,7 @@ class ReviewView(APIView):
         req = get_object_or_404(requests_for(request.user), pk=pk)
         review = get_object_or_404(Review, request=req)
         if timezone.now() - review.created_at > timedelta(hours=settings.REVIEW_EDIT_HOURS):
-            raise ValidationError({"detail": "Cet avis n'est plus modifiable."})
+            raise ValidationError({"detail": _("Cet avis n'est plus modifiable.")})
         serializer = ReviewSerializer(review, data=request.data, partial=True, context={"request": request})
         serializer.is_valid(raise_exception=True)
         serializer.save()
@@ -552,16 +556,16 @@ class ReviewReplyView(APIView):
         """RG-11 : une seule réponse par avis."""
         review = get_object_or_404(Review, pk=pk, request__artisan__user=request.user)
         if review.reply:
-            raise ValidationError({"detail": "Vous avez déjà répondu à cet avis."})
+            raise ValidationError({"detail": _("Vous avez déjà répondu à cet avis.")})
         reply = str(request.data.get("reply", "")).strip()
         if not reply:
-            raise ValidationError({"reply": "La réponse est vide."})
+            raise ValidationError({"reply": _("La réponse est vide.")})
         review.reply = reply[:1000]
         review.replied_at = timezone.now()
         review.save()
         services.notify(
-            review.request.client, "review_reply", "Réponse à votre avis",
-            f"{request.user.full_name} a répondu à votre avis.", f"/demandes/{review.request_id}",
+            review.request.client, "review_reply", f"/demandes/{review.request_id}",
+            name=request.user.full_name,
         )
         return Response(ReviewSerializer(review, context={"request": request}).data)
 
@@ -573,7 +577,7 @@ class ReportCreateView(generics.CreateAPIView):
     def perform_create(self, serializer):
         serializer.save(author=self.request.user)
         for admin in User.objects.filter(role="ADMIN", is_active=True):
-            services.notify(admin, "report_new", "Nouveau signalement", serializer.validated_data["reason"], "/admin/signalements")
+            services.notify(admin, "report_new", "/admin/signalements", text=serializer.validated_data["reason"][:200])
 
 
 # ---------------------------------------------------------------- Notifications
@@ -657,13 +661,13 @@ class AdminArtisanDecisionView(APIView):
             profile.validation_status = V.VALIDATED
             profile.validated_at = profile.validated_at or timezone.now()
             profile.rejection_reason = ""
-            services.notify(profile.user, "profile_validated", "Profil validé", "Votre profil est maintenant visible par les clients.", link, email=True)
+            services.notify(profile.user, "profile_validated", link, email=True)
         elif decision == "reject":
             profile.validation_status = V.REJECTED
             profile.rejection_reason = str(request.data.get("reason", ""))[:255]
-            services.notify(profile.user, "profile_rejected", "Profil non validé", profile.rejection_reason or "Complétez vos justificatifs.", link, email=True)
+            services.notify(profile.user, "profile_rejected", link, email=True, text=profile.rejection_reason)
         else:
-            raise ValidationError({"detail": "Décision inconnue."})
+            raise ValidationError({"detail": _("Décision inconnue.")})
         services.recompute_profile(profile)
         return Response(ArtisanPrivateSerializer(profile, context={"request": request}).data)
 
@@ -686,7 +690,7 @@ class AdminUserListView(generics.ListAPIView):
 
 def set_user_active(user, active):
     if user.role == "ADMIN":
-        raise ValidationError({"detail": "Un administrateur ne peut pas être suspendu."})
+        raise ValidationError({"detail": _("Un administrateur ne peut pas être suspendu.")})
     user.is_active = active
     user.save(update_fields=["is_active"])
 
@@ -697,7 +701,7 @@ class AdminUserActionView(APIView):
     def post(self, request, pk, action):
         user = get_object_or_404(User, pk=pk, deleted_at__isnull=True)
         if action not in ("suspend", "reactivate"):
-            raise ValidationError({"detail": "Action inconnue."})
+            raise ValidationError({"detail": _("Action inconnue.")})
         set_user_active(user, action == "reactivate")
         return Response(AdminUserSerializer(user).data)
 
@@ -721,21 +725,21 @@ class AdminReportDecisionView(APIView):
         action = request.data.get("action")
         if action == "reject":
             report.status = Report.Status.REJECTED
-            report.decision = "Signalement rejeté"
+            report.decision = str(_("Signalement rejeté"))
         elif action == "sanction" and report.review:
             review = report.review
             review.status = Review.Status.HIDDEN
             review.save()
             services.recompute_profile(review.request.artisan)
-            services.notify(review.request.client, "review_hidden", "Avis masqué", "Votre avis a été masqué car il ne respecte pas la charte.")
+            services.notify(review.request.client, "review_hidden")
             report.status = Report.Status.RESOLVED
-            report.decision = "Avis masqué"
+            report.decision = str(_("Avis masqué"))
         elif action == "sanction" and report.target_user:
             set_user_active(report.target_user, False)
             report.status = Report.Status.RESOLVED
-            report.decision = "Utilisateur suspendu"
+            report.decision = str(_("Utilisateur suspendu"))
         else:
-            raise ValidationError({"detail": "Action inconnue."})
+            raise ValidationError({"detail": _("Action inconnue.")})
         report.save()
-        services.notify(report.author, "report_handled", "Signalement traité", report.decision)
+        services.notify(report.author, "report_handled", text=report.decision)
         return Response(ReportSerializer(report, context={"request": request}).data)

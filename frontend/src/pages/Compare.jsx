@@ -6,6 +6,7 @@ import { Avatar, Badges, Button, Card, Empty, ErrorBox, Loadable, Rating } from 
 import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { useCompare } from '../lib/compare'
+import { countryName } from '../lib/countries'
 import { formatPrice } from '../lib/constants'
 import { usePageTitle } from '../lib/usePageTitle'
 
@@ -65,7 +66,7 @@ export default function Compare() {
     },
     {
       label: t('compare.rows.location'),
-      render: (a) => [a.zone.district, a.zone.city, a.zone.country].filter(Boolean).join(', '),
+      render: (a) => [a.zone.district, a.zone.city, countryName(a.zone.country)].filter(Boolean).join(', '),
     },
     {
       label: t('compare.rows.distance'),
