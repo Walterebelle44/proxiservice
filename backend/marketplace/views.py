@@ -393,7 +393,9 @@ class FavoriteView(APIView):
         profiles = visible_artisans().filter(favorited_by__client=request.user)
         return Response(ArtisanListSerializer(profiles, many=True, context={"request": request}).data)
 
-    def post(self, request, pk):
+    def post(self, request, pk=None):
+        if pk is None:
+            return Response({"detail": "Précisez l'artisan : /favorites/<id>/."}, status=status.HTTP_405_METHOD_NOT_ALLOWED)
         profile = get_object_or_404(visible_artisans(), pk=pk)
         favorite, created = Favorite.objects.get_or_create(client=request.user, profile=profile)
         if not created:
