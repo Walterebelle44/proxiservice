@@ -1,25 +1,27 @@
 import { Briefcase, Clock, Heart, MapPin, Share2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { lazy, Suspense } from 'react'
 import ReviewItem from '../components/ReviewItem'
 import { Avatar, Badges, Button, Card, Loadable, PhotoGrid, Stars } from '../components/ui'
 import { api, post, useFetch } from '../lib/api'
 import { useAuth } from '../lib/auth'
-import { CRITERIA, formatPrice, formatRating } from '../lib/constants'
+import { criteria, formatPrice, formatRating } from '../lib/constants'
 import { usePageTitle } from '../lib/usePageTitle'
 import { usePageMeta } from '../lib/usePageMeta'
 
 const MiniMap = lazy(() => import('../components/MiniMap'))
 
 function RatingSummary({ artisan }) {
+  const { t } = useTranslation()
   const total = artisan.review_count || 1
   return (
     <div className="grid grid-cols-1 gap-6 sm:grid-cols-[auto_1fr_1fr] sm:items-center">
       <div className="text-center">
         <p className="text-5xl font-extrabold text-slate-900">{formatRating(artisan.rating_avg)}</p>
         <Stars value={artisan.rating_avg} size="size-5" />
-        <p className="mt-1 text-sm text-slate-500">{artisan.review_count} avis vérifiés</p>
+        <p className="mt-1 text-sm text-slate-500">{t('detail.reviews_verified', { count: artisan.review_count })}</p>
       </div>
       <div className="space-y-1.5">
         {[5, 4, 3, 2, 1].map((stars) => (
@@ -33,7 +35,7 @@ function RatingSummary({ artisan }) {
         ))}
       </div>
       <dl className="space-y-1.5 text-sm">
-        {CRITERIA.map(({ key, label }) => (
+        {criteria().map(({ key, label }) => (
           <div key={key} className="flex items-center justify-between gap-3">
             <dt className="text-slate-600">{label}</dt>
             <dd className="font-bold text-slate-900">{formatRating(artisan[`rating_${key}`])}</dd>
@@ -45,6 +47,7 @@ function RatingSummary({ artisan }) {
 }
 
 function Reviews({ artisanId, count }) {
+  const { t } = useTranslation()
   const [state, setState] = useState({ items: [], page: 0, loading: true })
   const [prevId, setPrevId] = useState(artisanId)
   if (prevId !== artisanId) {
@@ -75,7 +78,7 @@ function Reviews({ artisanId, count }) {
       {state.items.map((review) => <ReviewItem key={review.id} review={review} onReplied={replace} />)}
       {state.items.length < count && (
         <Button variant="secondary" size="sm" loading={state.loading} onClick={() => load(state.page + 1)} className="mt-2">
-          Voir plus d'avis
+          {t('detail.more_reviews')}
         </Button>
       )}
     </div>
@@ -83,6 +86,7 @@ function Reviews({ artisanId, count }) {
 }
 
 export default function ArtisanDetail() {
+  const { t } = useTranslation()
   const { id } = useParams()
   const { user } = useAuth()
   const navigate = useNavigate()
@@ -91,7 +95,7 @@ export default function ArtisanDetail() {
   usePageMeta({
     title: artisan?.name,
     description: artisan
-      ? `${artisan.categories.map((c) => c.name).join(', ')} à ${artisan.zone.city} — ${formatRating(artisan.rating_avg)}/5 (${artisan.review_count} avis vérifiés)`
+      ? t('detail.meta_desc', { categories: artisan.categories.map((c) => c.name).join(', '), city: artisan.zone.city, rating: formatRating(artisan.rating_avg), count: artisan.review_count })
       : undefined,
     jsonLd: artisan && {
       '@context': 'https://schema.org',
@@ -134,7 +138,7 @@ export default function ArtisanDetail() {
   const canRequest = !user || user.role === 'CLIENT'
   const requestButton = artisan && canRequest && (
     <Button as={Link} to={`/artisans/${id}/demande`} size="lg" className="w-full">
-      Demander une prestation
+      {t('detail.request_cta')}
     </Button>
   )
 
@@ -152,7 +156,7 @@ export default function ArtisanDetail() {
                   <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-600">
                     <span className="inline-flex items-center gap-1"><MapPin className="size-4" />{[artisan.zone.district, artisan.zone.city, artisan.zone.country].filter(Boolean).join(', ')}</span>
                     {artisan.years_experience > 0 && (
-                      <span className="inline-flex items-center gap-1"><Briefcase className="size-4" />{artisan.years_experience} ans d'expérience</span>
+                      <span className="inline-flex items-center gap-1"><Briefcase className="size-4" />{t('detail.years', { count: artisan.years_experience })}</span>
                     )}
                     {artisan.hours && <span className="inline-flex items-center gap-1"><Clock className="size-4" />{artisan.hours}</span>}
                   </div>
@@ -163,44 +167,44 @@ export default function ArtisanDetail() {
                 {user?.role !== 'ARTISAN' && user?.role !== 'ADMIN' && (
                   <Button variant="secondary" size="sm" onClick={toggleFavorite} aria-pressed={Boolean(artisan.is_favorite)}>
                     <Heart className={`size-4 ${artisan.is_favorite ? 'fill-rose-500 text-rose-500' : ''}`} />
-                    {artisan.is_favorite ? 'Dans mes favoris' : 'Ajouter aux favoris'}
+                    {artisan.is_favorite ? t('detail.favorites_in') : t('detail.favorites_add')}
                   </Button>
                 )}
                 <Button variant="secondary" size="sm" onClick={share}>
                   <Share2 className="size-4" />
-                  {shared ? 'Lien copié' : 'Partager'}
+                  {shared ? t('detail.link_copied') : t('detail.share')}
                 </Button>
               </div>
             </Card>
 
             {(artisan.description || artisan.specialties) && (
               <Card>
-                <h2 className="mb-2 text-lg font-bold text-slate-900">À propos</h2>
-                {artisan.specialties && <p className="mb-2 text-sm font-medium text-slate-800">Spécialités : {artisan.specialties}</p>}
+                <h2 className="mb-2 text-lg font-bold text-slate-900">{t('detail.about')}</h2>
+                {artisan.specialties && <p className="mb-2 text-sm font-medium text-slate-800">{t('detail.specialties', { text: artisan.specialties })}</p>}
                 <p className="whitespace-pre-line text-sm text-slate-600">{artisan.description}</p>
-                {artisan.address && <p className="mt-2 text-sm text-slate-500">Atelier : {artisan.address}</p>}
+                {artisan.address && <p className="mt-2 text-sm text-slate-500">{t('detail.workshop', { address: artisan.address })}</p>}
               </Card>
             )}
 
             {artisan.latitude !== null && artisan.longitude !== null && (
               <Card>
-                <h2 className="mb-3 text-lg font-bold text-slate-900">Zone d'intervention</h2>
+                <h2 className="mb-3 text-lg font-bold text-slate-900">{t('zone.legend')}</h2>
                 <Suspense fallback={<div className="h-56 rounded-xl bg-slate-100" />}>
                   <MiniMap latitude={artisan.latitude} longitude={artisan.longitude} label={`${artisan.name} — ${artisan.zone.district}, ${artisan.zone.city}`} />
                 </Suspense>
-                <p className="mt-2 text-xs text-slate-500">Position indicative de l'atelier.</p>
+                <p className="mt-2 text-xs text-slate-500">{t('detail.map_hint')}</p>
               </Card>
             )}
 
             {artisan.portfolio.length > 0 && (
               <Card>
-                <h2 className="mb-3 text-lg font-bold text-slate-900">Réalisations</h2>
+                <h2 className="mb-3 text-lg font-bold text-slate-900">{t('detail.portfolio')}</h2>
                 <PhotoGrid photos={artisan.portfolio.map((item) => item.image)} />
               </Card>
             )}
 
             <Card>
-              <h2 className="mb-4 text-lg font-bold text-slate-900">Notes et avis</h2>
+              <h2 className="mb-4 text-lg font-bold text-slate-900">{t('detail.reviews_title')}</h2>
               {artisan.review_count > 0 ? (
                 <>
                   <RatingSummary artisan={artisan} />
@@ -209,7 +213,7 @@ export default function ArtisanDetail() {
                   </div>
                 </>
               ) : (
-                <p className="text-sm text-slate-500">Cet artisan n'a pas encore reçu d'avis. Soyez le premier à faire appel à lui.</p>
+                <p className="text-sm text-slate-500">{t('detail.no_reviews')}</p>
               )}
             </Card>
           </div>
@@ -217,23 +221,22 @@ export default function ArtisanDetail() {
           <aside className="space-y-5 lg:sticky lg:top-20">
             <Card>
               <p className={`mb-3 text-sm font-semibold ${artisan.available ? 'text-emerald-700' : 'text-slate-500'}`}>
-                {artisan.available ? 'Disponible actuellement' : 'Peu disponible en ce moment'}
+                {artisan.available ? t('detail.avail_now') : t('detail.avail_low')}
               </p>
               <div className="hidden lg:block">{requestButton}</div>
               <p className="mt-3 text-xs text-slate-500">
-                {artisan.completed_count} prestation{artisan.completed_count > 1 ? 's' : ''} réalisée{artisan.completed_count > 1 ? 's' : ''} sur la plateforme.
-                Le numéro de l'artisan vous est communiqué dès qu'il accepte votre demande.
+                {t('detail.completed', { count: artisan.completed_count })} {t('detail.phone_hint')}
               </p>
             </Card>
             {artisan.rates.length > 0 && (
               <Card>
-                <h2 className="mb-3 text-lg font-bold text-slate-900">Tarifs indicatifs</h2>
+                <h2 className="mb-3 text-lg font-bold text-slate-900">{t('detail.rates')}</h2>
                 <ul className="divide-y divide-slate-100 text-sm">
                   {artisan.rates.map((rate) => (
                     <li key={rate.id} className="flex justify-between gap-3 py-2">
                       <span className="text-slate-600">{rate.label}</span>
                       <span className="whitespace-nowrap font-semibold text-slate-900">
-                        {rate.price_max ? `${rate.price_min.toLocaleString('fr-FR')} - ${formatPrice(rate.price_max)}` : `dès ${formatPrice(rate.price_min)}`}
+                        {rate.price_max ? `${formatPrice(rate.price_min)} – ${formatPrice(rate.price_max)}` : t('detail.rate_from', { price: formatPrice(rate.price_min) })}
                       </span>
                     </li>
                   ))}

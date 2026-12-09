@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import Layout from './components/Layout'
 import { AppProviders, Button, Empty, ErrorBoundary, Spinner } from './components/ui'
@@ -39,10 +40,11 @@ function Protected({ roles, children }) {
 }
 
 function NotFound() {
-  usePageTitle('Page introuvable')
+  const { t } = useTranslation()
+  usePageTitle(t('notfound.title'))
   return (
-    <Empty title="Page introuvable" action={<Button as={Link} to="/">Retour à l'accueil</Button>}>
-      Cette page n'existe pas ou a été déplacée.
+    <Empty title={t('notfound.title')} action={<Button as={Link} to="/">{t('notfound.back')}</Button>}>
+      {t('notfound.body')}
     </Empty>
   )
 }

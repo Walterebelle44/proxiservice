@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useFetch } from '../lib/api'
 import { COUNTRIES } from '../lib/countries'
 import { Field } from './ui'
@@ -10,6 +11,7 @@ const norm = (value) => (value || '').trim().toLowerCase()
 // à une zone existante, soit { zone_country, zone_city, zone_district } pour une
 // nouvelle zone (créée côté serveur) — fonctionne dans n'importe quel pays.
 export default function ZonePicker({ initial, onChange }) {
+  const { t } = useTranslation()
   const zones = useFetch('/zones/')
   const known = useMemo(() => zones.data || [], [zones.data])
   const [sel, setSel] = useState({ country: initial?.country || 'Cameroun', citySel: '', cityText: '', distSel: '', distText: '' })
@@ -64,37 +66,37 @@ export default function ZonePicker({ initial, onChange }) {
 
   const districtField = districts.length ? (
     <>
-      <Field as="select" label="Quartier / zone" required value={sel.distSel} onChange={(e) => update({ distSel: e.target.value })}>
-        <option value="">Choisir</option>
+      <Field as="select" label={t('zone.district')} required value={sel.distSel} onChange={(e) => update({ distSel: e.target.value })}>
+        <option value="">{t('common.choose')}</option>
         {districts.map((name) => <option key={name} value={name}>{name}</option>)}
-        <option value={OTHER}>Autre quartier…</option>
+        <option value={OTHER}>{t('zone.other_district')}</option>
       </Field>
       {sel.distSel === OTHER && (
-        <Field label="Nom du quartier" required placeholder="Ex. : Centre-ville" value={sel.distText} onChange={(e) => update({ distText: e.target.value })} />
+        <Field label={t('zone.district_name')} required placeholder={t('zone.district_ph')} value={sel.distText} onChange={(e) => update({ distText: e.target.value })} />
       )}
     </>
   ) : (
-    <Field label="Quartier / zone" required placeholder="Ex. : Centre-ville" value={sel.distText} onChange={(e) => update({ distSel: OTHER, distText: e.target.value })} />
+    <Field label={t('zone.district')} required placeholder={t('zone.district_ph')} value={sel.distText} onChange={(e) => update({ distSel: OTHER, distText: e.target.value })} />
   )
 
   return (
     <fieldset>
-      <legend className="mb-1.5 text-sm font-medium text-slate-700">Zone d'intervention</legend>
+      <legend className="mb-1.5 text-sm font-medium text-slate-700">{t('zone.legend')}</legend>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <Field as="select" label="Pays" required value={sel.country} onChange={(e) => update({ country: e.target.value, citySel: '', cityText: '', distSel: '', distText: '' })}>
+        <Field as="select" label={t('zone.country')} required value={sel.country} onChange={(e) => update({ country: e.target.value, citySel: '', cityText: '', distSel: '', distText: '' })}>
           {countryOptions.map((name) => <option key={name} value={name}>{name}</option>)}
         </Field>
         {cities.length ? (
-          <Field as="select" label="Ville" required value={sel.citySel} onChange={(e) => update({ citySel: e.target.value, cityText: '', distSel: '', distText: '' })}>
-            <option value="">Choisir</option>
+          <Field as="select" label={t('zone.city')} required value={sel.citySel} onChange={(e) => update({ citySel: e.target.value, cityText: '', distSel: '', distText: '' })}>
+            <option value="">{t('common.choose')}</option>
             {cities.map((name) => <option key={name} value={name}>{name}</option>)}
-            <option value={OTHER}>Autre ville…</option>
+            <option value={OTHER}>{t('zone.other_city')}</option>
           </Field>
         ) : (
-          <Field label="Ville" required placeholder="Ex. : Paris" value={sel.cityText} onChange={(e) => update({ citySel: OTHER, cityText: e.target.value, distSel: OTHER, distText: '' })} />
+          <Field label={t('zone.city')} required placeholder={t('zone.city_ph')} value={sel.cityText} onChange={(e) => update({ citySel: OTHER, cityText: e.target.value, distSel: OTHER, distText: '' })} />
         )}
         {cities.length > 0 && sel.citySel === OTHER && (
-          <Field label="Nom de la ville" required placeholder="Ex. : Paris" value={sel.cityText} onChange={(e) => update({ cityText: e.target.value, distSel: OTHER, distText: '' })} />
+          <Field label={t('zone.city_name')} required placeholder={t('zone.city_ph')} value={sel.cityText} onChange={(e) => update({ cityText: e.target.value, distSel: OTHER, distText: '' })} />
         )}
         {cityValue ? districtField : null}
       </div>

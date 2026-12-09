@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import i18n from '../i18n'
 
 const BASE = '/api'
 const STORAGE_KEY = 'proxiservice.tokens'
@@ -16,7 +17,7 @@ export const hasSession = () => Boolean(tokens?.refresh)
 
 export class ApiError extends Error {
   constructor(status, data) {
-    super(describe(data) || 'Une erreur est survenue.')
+    super(describe(data) || i18n.t('common.error'))
     this.status = status
     this.data = data
   }
@@ -31,7 +32,7 @@ function describe(data) {
 }
 
 export const errorMessage = (error) =>
-  error instanceof ApiError ? error.message : 'Connexion impossible. Vérifiez votre réseau puis réessayez.'
+  error instanceof ApiError ? error.message : i18n.t('errors.offline')
 
 async function refreshAccess() {
   refreshing ??= fetch(`${BASE}/auth/refresh/`, {

@@ -1,13 +1,15 @@
 import { Star } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import ReviewItem from '../components/ReviewItem'
 import { Card, Empty, Loadable, PageTitle, Stars } from '../components/ui'
 import { useFetch } from '../lib/api'
 import { useAuth } from '../lib/auth'
-import { CRITERIA, formatRating } from '../lib/constants'
+import { criteria, formatRating } from '../lib/constants'
 import { usePageTitle } from '../lib/usePageTitle'
 
 export default function ArtisanReviews() {
-  usePageTitle('Mes avis')
+  const { t } = useTranslation()
+  usePageTitle(t('myreviews.title'))
   const { user } = useAuth()
   const profile = useFetch('/artisans/me/')
   const reviews = useFetch(`/artisans/${user.profile_id}/reviews/?page_size=50`)
@@ -17,7 +19,7 @@ export default function ArtisanReviews() {
 
   return (
     <div className="mx-auto max-w-2xl">
-      <PageTitle title="Mes avis" subtitle="Répondez aux avis pour montrer votre sérieux. Vous ne pouvez répondre qu'une fois par avis." />
+      <PageTitle title={t('myreviews.title')} subtitle={t('myreviews.subtitle')} />
       <Loadable loading={profile.loading || reviews.loading} error={profile.error || reviews.error}>
         {reviews.data?.results.length ? (
           <>
@@ -25,10 +27,10 @@ export default function ArtisanReviews() {
               <div className="text-center">
                 <p className="text-4xl font-extrabold text-slate-900">{formatRating(profile.data?.rating_avg)}</p>
                 <Stars value={profile.data?.rating_avg} />
-                <p className="text-sm text-slate-500">{profile.data?.review_count} avis</p>
+                <p className="text-sm text-slate-500">{t('myreviews.count', { count: profile.data?.review_count || 0 })}</p>
               </div>
               <dl className="grid min-w-0 flex-1 basis-full grid-cols-1 gap-x-6 gap-y-2 text-sm sm:basis-0 sm:grid-cols-2">
-                {CRITERIA.map(({ key, label }) => (
+                {criteria().map(({ key, label }) => (
                   <div key={key} className="flex min-w-0 justify-between gap-2">
                     <dt className="truncate text-slate-600">{label}</dt>
                     <dd className="font-bold text-slate-900">{formatRating(profile.data?.[`rating_${key}`])}</dd>
@@ -41,7 +43,7 @@ export default function ArtisanReviews() {
             </Card>
           </>
         ) : (
-          <Empty icon={Star} title="Pas encore d'avis">Vos clients pourront vous noter après chaque prestation terminée sur la plateforme.</Empty>
+          <Empty icon={Star} title={t('myreviews.empty')}>{t('myreviews.empty_sub')}</Empty>
         )}
       </Loadable>
     </div>

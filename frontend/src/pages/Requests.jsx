@@ -1,5 +1,6 @@
 import { ChevronRight, ClipboardList } from 'lucide-react'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { Avatar, Button, Empty, ListSkeleton, Loadable, PageTitle, StatusPill, Tabs } from '../components/ui'
 import { useFetch } from '../lib/api'
@@ -8,6 +9,7 @@ import { timeAgo } from '../lib/constants'
 import { usePageTitle } from '../lib/usePageTitle'
 
 export function RequestCard({ request, asArtisan }) {
+  const { t } = useTranslation()
   const other = asArtisan ? request.client_info : request.artisan_info
   return (
     <Link
@@ -19,12 +21,12 @@ export function RequestCard({ request, asArtisan }) {
         <div className="flex flex-wrap items-center gap-2">
           <p className="font-bold text-slate-900">{other.name}</p>
           <StatusPill status={request.status} />
-          {request.urgent && <span className="rounded-full bg-rose-100 px-2 py-0.5 text-xs font-semibold text-rose-700">Urgent</span>}
+          {request.urgent && <span className="rounded-full bg-rose-100 px-2 py-0.5 text-xs font-semibold text-rose-700">{t('request.urgent')}</span>}
         </div>
         <p className="mt-0.5 line-clamp-1 text-sm text-slate-600">{request.description}</p>
         <p className="mt-0.5 text-xs text-slate-500">
           {request.category_name} · {timeAgo(request.created_at)}
-          {request.can_review && !asArtisan && <span className="ml-2 font-semibold text-amber-700">Avis à donner</span>}
+          {request.can_review && !asArtisan && <span className="ml-2 font-semibold text-amber-700">{t('request.to_review')}</span>}
         </p>
       </div>
       <ChevronRight className="size-5 shrink-0 text-slate-400" />
@@ -33,7 +35,8 @@ export function RequestCard({ request, asArtisan }) {
 }
 
 export default function Requests() {
-  usePageTitle('Mes demandes')
+  const { t } = useTranslation()
+  usePageTitle(t('nav.my_requests'))
   const { user } = useAuth()
   const asArtisan = user.role === 'ARTISAN'
   const [group, setGroup] = useState('open')
@@ -41,8 +44,8 @@ export default function Requests() {
 
   return (
     <div>
-      <PageTitle title={asArtisan ? 'Demandes reçues' : 'Mes demandes'} />
-      <Tabs tabs={[['open', 'En cours'], ['closed', 'Historique']]} value={group} onChange={setGroup} />
+      <PageTitle title={asArtisan ? t('nav.requests') : t('nav.my_requests')} />
+      <Tabs tabs={[['open', t('requests.tab_open')], ['closed', t('requests.tab_closed')]]} value={group} onChange={setGroup} />
       <Loadable {...requests} fallback={<ListSkeleton />}>
         {requests.data?.length ? (
           <div className="space-y-3">
@@ -51,10 +54,10 @@ export default function Requests() {
         ) : (
           <Empty
             icon={ClipboardList}
-            title={group === 'open' ? 'Aucune demande en cours' : 'Aucune demande dans l\'historique'}
-            action={!asArtisan && <Button as={Link} to="/artisans">Trouver un artisan</Button>}
+            title={group === 'open' ? t('requests.empty_open') : t('requests.empty_closed')}
+            action={!asArtisan && <Button as={Link} to="/artisans">{t('requests.find_artisan')}</Button>}
           >
-            {asArtisan ? 'Les demandes des clients apparaîtront ici.' : 'Envoyez une demande à un artisan pour commencer.'}
+            {asArtisan ? t('requests.empty_artisan') : t('requests.empty_client')}
           </Empty>
         )}
       </Loadable>

@@ -1,41 +1,22 @@
 import { ArrowLeft, CalendarDays, Check, Download, Info, MapPin, MessageCircle, Phone, Send, Wallet } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router-dom'
 import ReviewItem from '../components/ReviewItem'
 import { Avatar, Button, Card, ErrorBox, Field, FilePicker, Loadable, Modal, PhotoGrid, StarInput, StatusPill, useToast } from '../components/ui'
 import { api, download, errorMessage, patch, post, toFormData, useFetch } from '../lib/api'
 import { useAuth } from '../lib/auth'
-import { CRITERIA, STEPS, STEP_LABELS, compressImage, formatDate, formatDateTime, formatPrice } from '../lib/constants'
+import { criteria, STEPS, stepLabels, compressImage, formatDate, formatDateTime, formatPrice } from '../lib/constants'
 import { usePageTitle } from '../lib/usePageTitle'
 
 const OPEN = ['PENDING', 'ACCEPTED', 'IN_PROGRESS', 'FINISHED']
-const CLOSED_TEXT = {
-  REFUSED: "L'artisan n'a pas pu prendre cette demande.",
-  EXPIRED: "L'artisan n'a pas répondu dans les 48 heures. La demande a expiré.",
-  CANCELLED: 'Cette demande a été annulée.',
-}
-const HINTS = {
-  CLIENT: {
-    PENDING: "Votre demande est envoyée. L'artisan a 48 heures pour répondre ; vous serez prévenu dès qu'il le fait.",
-    ACCEPTED: "L'artisan a accepté. Vous pouvez maintenant le contacter directement pour convenir des détails.",
-    IN_PROGRESS: 'Le travail est en cours.',
-    FINISHED: "L'artisan indique avoir terminé. Confirmez la fin de la prestation pour pouvoir donner votre avis.",
-    DONE: 'Prestation terminée. Votre avis aide les autres clients et récompense le bon travail.',
-  },
-  ARTISAN: {
-    PENDING: 'Répondez rapidement : sans réponse sous 48 heures, la demande expire.',
-    ACCEPTED: 'Contactez le client pour convenir des détails, puis indiquez quand vous commencez.',
-    IN_PROGRESS: 'Quand le travail est fini, déclarez la prestation terminée.',
-    FINISHED: 'En attente de la confirmation du client (automatique après 7 jours).',
-    DONE: "Prestation confirmée. Le client peut maintenant laisser un avis.",
-  },
-}
 
 function Stepper({ status }) {
+  const { t } = useTranslation()
   const current = status === 'REVIEWED' ? STEPS.length : STEPS.indexOf(status)
   return (
-    <ol className="flex" aria-label="Avancement de la demande">
-      {STEP_LABELS.map((label, index) => {
+    <ol className="flex" aria-label={t('request.progress')}>
+      {stepLabels().map((label, index) => {
         const done = index < current || status === 'DONE' || status === 'REVIEWED'
         const active = index === current
         return (
@@ -57,13 +38,14 @@ function Stepper({ status }) {
 }
 
 function ActionModal({ action, onClose, onSubmit }) {
+  const { t } = useTranslation()
   const [values, setValues] = useState({ quote_amount: '', quote_delay: '', reason: '' })
   const [state, setState] = useState({ loading: false, error: '' })
   const set = (key) => (event) => setValues({ ...values, [key]: event.target.value })
   const config = {
-    accept: { title: 'Accepter la demande', button: 'Accepter', variant: 'primary' },
-    refuse: { title: 'Refuser la demande', button: 'Refuser la demande', variant: 'danger' },
-    cancel: { title: 'Annuler la demande', button: "Confirmer l'annulation", variant: 'danger' },
+    accept: { title: t('request.accept_title'), button: t('request.accept'), variant: 'primary' },
+    refuse: { title: t('request.refuse_title'), button: t('request.refuse_title'), variant: 'danger' },
+    cancel: { title: t('request.cancel_title'), button: t('request.cancel_confirm'), variant: 'danger' },
   }[action]
 
   const submit = (event) => {
@@ -77,12 +59,12 @@ function ActionModal({ action, onClose, onSubmit }) {
       <form onSubmit={submit} className="space-y-4">
         {action === 'accept' ? (
           <>
-            <p className="text-sm text-slate-600">Indiquez si possible un prix et un délai : le client saura à quoi s'attendre.</p>
-            <Field type="number" min="0" step="100" label="Prix estimé (FCFA)" placeholder="Ex. 15000" value={values.quote_amount} onChange={set('quote_amount')} />
-            <Field label="Délai ou date d'intervention" placeholder="Ex. demain matin, 3 jours" value={values.quote_delay} onChange={set('quote_delay')} />
+            <p className="text-sm text-slate-600">{t('request.accept_hint')}</p>
+            <Field type="number" min="0" step="100" label={t('request.quote_amount')} placeholder={t('request.quote_amount_ph')} value={values.quote_amount} onChange={set('quote_amount')} />
+            <Field label={t('request.quote_delay')} placeholder={t('request.quote_delay_ph')} value={values.quote_delay} onChange={set('quote_delay')} />
           </>
         ) : (
-          <Field as="textarea" rows={3} label="Motif" placeholder="Expliquez brièvement pourquoi" value={values.reason} onChange={set('reason')} />
+          <Field as="textarea" rows={3} label={t('request.reason')} placeholder={t('request.reason_ph')} value={values.reason} onChange={set('reason')} />
         )}
         <ErrorBox>{state.error}</ErrorBox>
         <Button type="submit" variant={config.variant} loading={state.loading} className="w-full">{config.button}</Button>
@@ -92,6 +74,7 @@ function ActionModal({ action, onClose, onSubmit }) {
 }
 
 function ReviewForm({ requestId, initial, onDone }) {
+  const { t } = useTranslation()
   const [marks, setMarks] = useState({
     quality: initial?.quality || 0,
     punctuality: initial?.punctuality || 0,
@@ -104,7 +87,7 @@ function ReviewForm({ requestId, initial, onDone }) {
 
   const submit = async (event) => {
     event.preventDefault()
-    if (Object.values(marks).some((mark) => !mark)) return setState({ loading: false, error: 'Merci de noter les quatre critères.' })
+    if (Object.values(marks).some((mark) => !mark)) return setState({ loading: false, error: t('review.rate_all') })
     setState({ loading: true, error: '' })
     try {
       if (initial) {
@@ -121,12 +104,12 @@ function ReviewForm({ requestId, initial, onDone }) {
 
   return (
     <Card className="border-amber-300 bg-amber-50/50">
-      <h2 className="text-lg font-bold text-slate-900">{initial ? 'Modifier votre avis' : 'Donnez votre avis'}</h2>
+      <h2 className="text-lg font-bold text-slate-900">{initial ? t('review.edit_title') : t('review.title')}</h2>
       <p className="mb-4 text-sm text-slate-600">
-        {initial ? 'Modifiable pendant 48 heures après publication. Les photos ne peuvent pas être remplacées.' : 'Votre avis sera public et associé à cette prestation.'}
+        {initial ? t('review.edit_sub') : t('review.subtitle')}
       </p>
       <form onSubmit={submit} className="space-y-4">
-        {CRITERIA.map(({ key, label, question }) => (
+        {criteria().map(({ key, label, question }) => (
           <div key={key} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white p-3">
             <div>
               <p className="text-sm font-semibold text-slate-900">{label}</p>
@@ -135,16 +118,17 @@ function ReviewForm({ requestId, initial, onDone }) {
             <StarInput label={label} value={marks[key]} onChange={(value) => setMarks({ ...marks, [key]: value })} />
           </div>
         ))}
-        <Field as="textarea" rows={3} label="Votre commentaire" placeholder="Racontez comment s'est passée la prestation." value={comment} onChange={(e) => setComment(e.target.value)} />
-        {!initial && <FilePicker label="Photos du résultat" files={photos} onChange={setPhotos} />}
+        <Field as="textarea" rows={3} label={t('review.comment')} placeholder={t('review.comment_ph')} value={comment} onChange={(e) => setComment(e.target.value)} />
+        {!initial && <FilePicker label={t('review.photos')} files={photos} onChange={setPhotos} />}
         <ErrorBox>{state.error}</ErrorBox>
-        <Button type="submit" size="lg" loading={state.loading} className="w-full">{initial ? 'Enregistrer les modifications' : 'Publier mon avis'}</Button>
+        <Button type="submit" size="lg" loading={state.loading} className="w-full">{initial ? t('review.save') : t('review.publish')}</Button>
       </form>
     </Card>
   )
 }
 
 function Messages({ requestId, open, userId }) {
+  const { t } = useTranslation()
   const [messages, setMessages] = useState([])
   const [content, setContent] = useState('')
   const [error, setError] = useState('')
@@ -176,9 +160,9 @@ function Messages({ requestId, open, userId }) {
   if (!open && !messages.length) return null
   return (
     <Card>
-      <h2 className="mb-3 flex items-center gap-2 text-lg font-bold text-slate-900"><MessageCircle className="size-5" /> Messages</h2>
+      <h2 className="mb-3 flex items-center gap-2 text-lg font-bold text-slate-900"><MessageCircle className="size-5" /> {t('request.messages_title')}</h2>
       <div className="max-h-80 space-y-2 overflow-y-auto" aria-live="polite">
-        {!messages.length && <p className="text-sm text-slate-500">Aucun message. Posez une question ou précisez votre besoin.</p>}
+        {!messages.length && <p className="text-sm text-slate-500">{t('request.messages_empty')}</p>}
         {messages.map((message) => {
           const mine = message.author === userId
           return (
@@ -197,11 +181,11 @@ function Messages({ requestId, open, userId }) {
           <input
             value={content}
             onChange={(e) => setContent(e.target.value)}
-            placeholder="Écrire un message..."
-            aria-label="Message"
+            placeholder={t('request.message_ph')}
+            aria-label={t('request.message_aria')}
             className="min-w-0 flex-1 rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-emerald-600 focus:outline-none"
           />
-          <Button type="submit" aria-label="Envoyer"><Send className="size-4" /></Button>
+          <Button type="submit" aria-label={t('common.send')}><Send className="size-4" /></Button>
         </form>
       )}
       <ErrorBox className="mt-2">{error}</ErrorBox>
@@ -210,7 +194,8 @@ function Messages({ requestId, open, userId }) {
 }
 
 export default function RequestDetail() {
-  usePageTitle('Ma demande')
+  const { t } = useTranslation()
+  usePageTitle(t('request.title'))
   const { id } = useParams()
   const { user } = useAuth()
   const { data: request, loading, error, setData, reload } = useFetch(`/requests/${id}/`)
@@ -241,22 +226,22 @@ export default function RequestDetail() {
 
   const { status } = request
   const other = asArtisan ? request.client_info : request.artisan_info
-  const closedText = CLOSED_TEXT[status]
-  const hint = HINTS[user.role]?.[status]
+  const closedText = { REFUSED: t('request.closed_refused'), EXPIRED: t('request.closed_expired'), CANCELLED: t('request.closed_cancelled') }[status]
+  const hint = { client: t(`request.hint_client_${status.toLowerCase()}`, { defaultValue: '' }), artisan: t(`request.hint_artisan_${status.toLowerCase()}`, { defaultValue: '' }) }[user.role.toLowerCase()]
   const canCancel = ['ACCEPTED', 'IN_PROGRESS'].includes(status) || (status === 'PENDING' && !asArtisan)
   const whatsapp = other.phone?.startsWith('+') && `https://wa.me/${other.phone.slice(1)}`
 
   return (
     <div className="mx-auto max-w-2xl space-y-4">
       <Link to="/demandes" className="inline-flex items-center gap-1 text-sm font-semibold text-slate-600 hover:text-emerald-700">
-        <ArrowLeft className="size-4" /> {asArtisan ? 'Demandes reçues' : 'Mes demandes'}
+        <ArrowLeft className="size-4" /> {asArtisan ? t('nav.requests') : t('nav.my_requests')}
       </Link>
 
       <Card>
         <div className="mb-5 flex items-center gap-3">
           <Avatar name={other.name} src={other.photo} />
           <div className="min-w-0 flex-1">
-            <p className="text-xs text-slate-500">{asArtisan ? 'Client' : 'Artisan'}</p>
+            <p className="text-xs text-slate-500">{asArtisan ? t('account.roles.CLIENT') : t('account.roles.ARTISAN')}</p>
             {asArtisan ? (
               <p className="font-bold text-slate-900">{other.name}</p>
             ) : (
@@ -268,7 +253,7 @@ export default function RequestDetail() {
         {closedText ? (
           <div className="rounded-xl bg-slate-100 p-3 text-sm text-slate-700">
             {closedText}
-            {request.close_reason && <span className="mt-1 block text-slate-600">Motif : {request.close_reason}</span>}
+            {request.close_reason && <span className="mt-1 block text-slate-600">{t('request.reason_label', { reason: request.close_reason })}</span>}
           </div>
         ) : (
           <Stepper status={status} />
@@ -283,14 +268,14 @@ export default function RequestDetail() {
         <div className="mt-4 flex flex-wrap gap-2 empty:hidden">
           {asArtisan && status === 'PENDING' && (
             <>
-              <Button onClick={() => setModal('accept')}>Accepter</Button>
-              <Button variant="secondary" onClick={() => setModal('refuse')}>Refuser</Button>
+              <Button onClick={() => setModal('accept')}>{t('request.accept')}</Button>
+              <Button variant="secondary" onClick={() => setModal('refuse')}>{t('request.refuse')}</Button>
             </>
           )}
-          {asArtisan && status === 'ACCEPTED' && <Button loading={action.loading === 'start'} onClick={() => quick('start')}>Je commence le travail</Button>}
-          {asArtisan && status === 'IN_PROGRESS' && <Button loading={action.loading === 'finish'} onClick={() => quick('finish')}>Déclarer la prestation terminée</Button>}
-          {!asArtisan && status === 'FINISHED' && <Button loading={action.loading === 'confirm'} onClick={() => quick('confirm')}>Confirmer la fin de la prestation</Button>}
-          {canCancel && <Button variant="ghost" className="text-rose-600 hover:bg-rose-50" onClick={() => setModal('cancel')}>Annuler la demande</Button>}
+          {asArtisan && status === 'ACCEPTED' && <Button loading={action.loading === 'start'} onClick={() => quick('start')}>{t('request.start')}</Button>}
+          {asArtisan && status === 'IN_PROGRESS' && <Button loading={action.loading === 'finish'} onClick={() => quick('finish')}>{t('request.finish')}</Button>}
+          {!asArtisan && status === 'FINISHED' && <Button loading={action.loading === 'confirm'} onClick={() => quick('confirm')}>{t('request.confirm_end')}</Button>}
+          {canCancel && <Button variant="ghost" className="text-rose-600 hover:bg-rose-50" onClick={() => setModal('cancel')}>{t('request.cancel_title')}</Button>}
         </div>
       </Card>
 
@@ -299,12 +284,12 @@ export default function RequestDetail() {
       {request.review && !editingReview && (
         <Card>
           <div className="flex items-center justify-between gap-3">
-            <h2 className="text-lg font-bold text-slate-900">{asArtisan ? 'Avis du client' : 'Votre avis'}</h2>
+            <h2 className="text-lg font-bold text-slate-900">{asArtisan ? t('request.client_review') : t('request.your_review')}</h2>
             {!asArtisan && request.review.editable && (
-              <Button variant="secondary" size="sm" onClick={() => setEditingReview(true)}>Modifier</Button>
+              <Button variant="secondary" size="sm" onClick={() => setEditingReview(true)}>{t('common.edit')}</Button>
             )}
           </div>
-          {request.review.status === 'HIDDEN' && <p className="mt-2 rounded-xl bg-slate-100 p-3 text-sm text-slate-600">Cet avis a été masqué par l'administrateur et ne compte plus dans la note.</p>}
+          {request.review.status === 'HIDDEN' && <p className="mt-2 rounded-xl bg-slate-100 p-3 text-sm text-slate-600">{t('request.review_hidden')}</p>}
           <ReviewItem review={request.review} onReplied={(review) => setData({ ...request, review })} />
         </Card>
       )}
@@ -312,9 +297,9 @@ export default function RequestDetail() {
 
       {other.phone && (
         <Card>
-          <h2 className="mb-3 text-lg font-bold text-slate-900">Contact direct</h2>
+          <h2 className="mb-3 text-lg font-bold text-slate-900">{t('request.direct_contact')}</h2>
           <div className="flex flex-wrap gap-2">
-            <Button as="a" href={`tel:${other.phone}`} variant="secondary"><Phone className="size-4" /> Appeler le {other.phone}</Button>
+            <Button as="a" href={`tel:${other.phone}`} variant="secondary"><Phone className="size-4" /> {t('request.call', { phone: other.phone })}</Button>
             {whatsapp && <Button as="a" href={whatsapp} target="_blank" rel="noreferrer" variant="secondary">WhatsApp</Button>}
           </div>
         </Card>
@@ -322,23 +307,23 @@ export default function RequestDetail() {
 
       <Card>
         <div className="mb-2 flex flex-wrap items-center gap-2">
-          <h2 className="text-lg font-bold text-slate-900">Détail de la demande</h2>
-          {request.urgent && <span className="rounded-full bg-rose-100 px-2 py-0.5 text-xs font-semibold text-rose-700">Urgent</span>}
+          <h2 className="text-lg font-bold text-slate-900">{t('request.details')}</h2>
+          {request.urgent && <span className="rounded-full bg-rose-100 px-2 py-0.5 text-xs font-semibold text-rose-700">{t('request.urgent')}</span>}
         </div>
-        <p className="text-xs text-slate-500">{request.category_name} · envoyée le {formatDate(request.created_at)}</p>
+        <p className="text-xs text-slate-500">{request.category_name} · {t('request.sent_on', { date: formatDate(request.created_at) })}</p>
         <p className="mt-3 whitespace-pre-line text-sm text-slate-700">{request.description}</p>
         <div className="mt-3"><PhotoGrid photos={request.photos} /></div>
         <dl className="mt-4 space-y-2 text-sm text-slate-700">
           <div className="flex items-start gap-2"><MapPin className="mt-0.5 size-4 shrink-0 text-slate-400" /><dd>{request.address}</dd></div>
           {request.desired_date && (
-            <div className="flex items-start gap-2"><CalendarDays className="mt-0.5 size-4 shrink-0 text-slate-400" /><dd>Souhaitée le {formatDate(request.desired_date)}</dd></div>
+            <div className="flex items-start gap-2"><CalendarDays className="mt-0.5 size-4 shrink-0 text-slate-400" /><dd>{t('request.desired_on', { date: formatDate(request.desired_date) })}</dd></div>
           )}
           {(request.quote_amount !== null || request.quote_delay) && (
             <div className="flex items-start gap-2">
               <Wallet className="mt-0.5 size-4 shrink-0 text-slate-400" />
               <dd className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <span>
-                  Devis de l'artisan : <span className="font-semibold">{request.quote_amount !== null ? formatPrice(request.quote_amount) : 'prix à convenir'}</span>
+                  {t('request.quote_label')} <span className="font-semibold">{request.quote_amount !== null ? formatPrice(request.quote_amount) : t('request.quote_tbd')}</span>
                   {request.quote_delay && ` · ${request.quote_delay}`}
                 </span>
                 {request.quote_amount !== null && (

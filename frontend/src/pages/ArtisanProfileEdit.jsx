@@ -1,21 +1,23 @@
 import { FileText, ImagePlus, LocateFixed, Plus, Search, Trash2 } from 'lucide-react'
 import { lazy, Suspense, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Button, Card, ErrorBox, Field, Loadable, PageTitle, useToast } from '../components/ui'
 import ZonePicker from '../components/ZonePicker'
 import { del, errorMessage, patch, post, toFormData, useFetch } from '../lib/api'
 import { useAuth } from '../lib/auth'
-import { DOCUMENT_KINDS, compressImage, formatDate, formatPrice } from '../lib/constants'
+import { documentKinds, compressImage, formatDate, formatPrice } from '../lib/constants'
 import { usePageTitle } from '../lib/usePageTitle'
 
 const MiniMap = lazy(() => import('../components/MiniMap'))
 
-const VALIDATION = {
-  PENDING: ['En attente de validation', 'bg-amber-100 text-amber-800'],
-  VALIDATED: ['Profil validé et visible', 'bg-emerald-100 text-emerald-800'],
-  REJECTED: ['Profil non validé', 'bg-rose-100 text-rose-800'],
+const VALIDATION_CLASSES = {
+  PENDING: 'bg-amber-100 text-amber-800',
+  VALIDATED: 'bg-emerald-100 text-emerald-800',
+  REJECTED: 'bg-rose-100 text-rose-800',
 }
 
 function ProfileForm({ profile, onSaved }) {
+  const { t } = useTranslation()
   const categories = useFetch('/categories/')
   const [form, setForm] = useState(() => ({
     description: profile.description, specialties: profile.specialties, years_experience: profile.years_experience,
@@ -33,10 +35,10 @@ function ProfileForm({ profile, onSaved }) {
     setForm({ ...form, categories: form.categories.includes(id) ? form.categories.filter((c) => c !== id) : [...form.categories, id] })
 
   const locate = () => {
-    if (!navigator.geolocation) return setState((s) => ({ ...s, error: 'La géolocalisation n\'est pas supportée par ce navigateur.' }))
+    if (!navigator.geolocation) return setState((s) => ({ ...s, error: t('edit.geo_unsupported') }))
     navigator.geolocation.getCurrentPosition(
       (pos) => setForm((f) => ({ ...f, latitude: pos.coords.latitude.toFixed(6), longitude: pos.coords.longitude.toFixed(6) })),
-      () => setState((s) => ({ ...s, error: 'Géolocalisation refusée — saisissez vos coordonnées ou utilisez la recherche d\'adresse.' })),
+      () => setState((s) => ({ ...s, error: t('edit.geo_denied') })),
     )
   }
 
@@ -47,10 +49,10 @@ function ProfileForm({ profile, onSaved }) {
     fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(query)}`)
       .then((r) => r.json())
       .then(([hit]) => {
-        setState((s) => ({ ...s, loading: false, error: hit ? '' : 'Adresse introuvable — précisez la rue ou saisissez les coordonnées.' }))
+        setState((s) => ({ ...s, loading: false, error: hit ? '' : t('edit.geocode_none') }))
         if (hit) setForm((f) => ({ ...f, latitude: parseFloat(hit.lat).toFixed(6), longitude: parseFloat(hit.lon).toFixed(6) }))
       })
-      .catch(() => setState((s) => ({ ...s, loading: false, error: 'Service de géocodage indisponible.' })))
+      .catch(() => setState((s) => ({ ...s, loading: false, error: t('edit.geocode_down') })))
   }
 
   const submit = (event) => {
@@ -61,7 +63,7 @@ function ProfileForm({ profile, onSaved }) {
     patch('/artisans/me/', { ...form, ...zoneSel, latitude, longitude })
       .then((updated) => {
         onSaved(updated)
-        toast('Profil enregistré.')
+        toast(t('edit.saved'))
         setState({ loading: false, error: '', saved: true })
       })
       .catch((error) => setState({ loading: false, error: errorMessage(error), saved: false }))
@@ -69,10 +71,10 @@ function ProfileForm({ profile, onSaved }) {
 
   return (
     <Card>
-      <h2 className="mb-4 text-lg font-bold text-slate-900">Ma vitrine</h2>
+      <h2 className="mb-4 text-lg font-bold text-slate-900">{t('edit.showcase')}</h2>
       <form onSubmit={submit} className="space-y-4">
         <fieldset>
-          <legend className="mb-1.5 text-sm font-medium text-slate-700">Métiers exercés</legend>
+          <legend className="mb-1.5 text-sm font-medium text-slate-700">{t('edit.trades')}</legend>
           <div className="flex flex-wrap gap-2">
             {categories.data?.map((category) => (
               <button
@@ -89,36 +91,37 @@ function ProfileForm({ profile, onSaved }) {
             ))}
           </div>
         </fieldset>
-        <Field label="Spécialités" placeholder="Ex. : dépannage de fuites, installation sanitaire" value={form.specialties} onChange={set('specialties')} />
-        <Field as="textarea" rows={4} label="Présentation" placeholder="Présentez votre parcours, votre façon de travailler, vos garanties." value={form.description} onChange={set('description')} />
+        <Field label={t('edit.specialties')} placeholder={t('edit.specialties_ph')} value={form.specialties} onChange={set('specialties')} />
+        <Field as="textarea" rows={4} label={t('edit.presentation')} placeholder={t('edit.presentation_ph')} value={form.description} onChange={set('description')} />
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Field type="number" min="0" max="70" label="Années d'expérience" value={form.years_experience} onChange={set('years_experience')} />
+          <Field type="number" min="0" max="70" label={t('edit.years')} value={form.years_experience} onChange={set('years_experience')} />
         </div>
         <ZonePicker initial={profile.zone} onChange={setZoneSel} />
-        <Field label="Adresse de l'atelier" placeholder="Quartier, rue, repère" value={form.address} onChange={set('address')} />
+        <Field label={t('edit.workshop_address')} placeholder={t('request.address_ph')} value={form.address} onChange={set('address')} />
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Field type="number" step="any" label="Latitude" placeholder="Ex. : 4.0511" value={form.latitude} onChange={set('latitude')} />
-          <Field type="number" step="any" label="Longitude" placeholder="Ex. : 9.7679" value={form.longitude} onChange={set('longitude')} />
+          <Field type="number" step="any" label={t('edit.latitude')} placeholder={t('edit.latitude_ph')} value={form.latitude} onChange={set('latitude')} />
+          <Field type="number" step="any" label={t('edit.longitude')} placeholder={t('edit.longitude_ph')} value={form.longitude} onChange={set('longitude')} />
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button type="button" variant="secondary" onClick={locate}><LocateFixed className="size-4" /> Ma position actuelle</Button>
-          <Button type="button" variant="secondary" onClick={geocode} disabled={state.loading}><Search className="size-4" /> Trouver depuis l'adresse</Button>
+          <Button type="button" variant="secondary" onClick={locate}><LocateFixed className="size-4" /> {t('edit.my_position')}</Button>
+          <Button type="button" variant="secondary" onClick={geocode} disabled={state.loading}><Search className="size-4" /> {t('edit.from_address')}</Button>
         </div>
         {form.latitude !== '' && form.longitude !== '' && !Number.isNaN(Number(form.latitude)) && !Number.isNaN(Number(form.longitude)) && (
           <Suspense fallback={<div className="h-48 rounded-xl bg-slate-100" />}>
-            <MiniMap latitude={Number(form.latitude)} longitude={Number(form.longitude)} label="Votre atelier" />
+            <MiniMap latitude={Number(form.latitude)} longitude={Number(form.longitude)} label={t('edit.map_label')} />
           </Suspense>
         )}
-        <Field label="Horaires" placeholder="Ex. : Lun - Sam, 8h - 18h" value={form.hours} onChange={set('hours')} />
+        <Field label={t('edit.hours')} placeholder={t('edit.hours_ph')} value={form.hours} onChange={set('hours')} />
         <ErrorBox>{state.error}</ErrorBox>
-        {state.saved && <p role="status" className="rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800">Profil enregistré.</p>}
-        <Button type="submit" loading={state.loading}>Enregistrer</Button>
+        {state.saved && <p role="status" className="rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{t('edit.saved')}</p>}
+        <Button type="submit" loading={state.loading}>{t('common.save')}</Button>
       </form>
     </Card>
   )
 }
 
 function Rates({ profile, reload }) {
+  const { t } = useTranslation()
   const [form, setForm] = useState({ label: '', price_min: '', price_max: '' })
   const [error, setError] = useState('')
   const set = (key) => (event) => setForm({ ...form, [key]: event.target.value })
@@ -136,24 +139,24 @@ function Rates({ profile, reload }) {
 
   return (
     <Card>
-      <h2 className="text-lg font-bold text-slate-900">Tarifs indicatifs</h2>
-      <p className="mb-3 text-sm text-slate-500">Des prix affichés rassurent les clients.</p>
+      <h2 className="text-lg font-bold text-slate-900">{t('edit.rates')}</h2>
+      <p className="mb-3 text-sm text-slate-500">{t('edit.rates_hint')}</p>
       <ul className="mb-4 divide-y divide-slate-100 text-sm">
         {profile.rates.map((rate) => (
           <li key={rate.id} className="flex items-center gap-3 py-2">
             <span className="flex-1 text-slate-700">{rate.label}</span>
-            <span className="whitespace-nowrap font-semibold">{rate.price_max ? `${rate.price_min.toLocaleString('fr-FR')} - ${formatPrice(rate.price_max)}` : `dès ${formatPrice(rate.price_min)}`}</span>
-            <button aria-label={`Supprimer ${rate.label}`} onClick={() => del(`/artisans/me/rates/${rate.id}/`).then(reload)} className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600">
+            <span className="whitespace-nowrap font-semibold">{rate.price_max ? `${formatPrice(rate.price_min)} – ${formatPrice(rate.price_max)}` : t('detail.rate_from', { price: formatPrice(rate.price_min) })}</span>
+            <button aria-label={t('edit.rate_delete', { label: rate.label })} onClick={() => del(`/artisans/me/rates/${rate.id}/`).then(reload)} className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600">
               <Trash2 className="size-4" />
             </button>
           </li>
         ))}
       </ul>
       <form onSubmit={add} className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_7rem_7rem_auto] sm:items-end">
-        <Field required label="Service" placeholder="Ex. : réparation de fuite" value={form.label} onChange={set('label')} />
-        <Field required type="number" min="0" label="Prix min." value={form.price_min} onChange={set('price_min')} />
-        <Field type="number" min="0" label="Prix max." value={form.price_max} onChange={set('price_max')} />
-        <Button type="submit" variant="secondary"><Plus className="size-4" /> Ajouter</Button>
+        <Field required label={t('edit.rate_service')} placeholder={t('edit.rate_service_ph')} value={form.label} onChange={set('label')} />
+        <Field required type="number" min="0" label={t('edit.rate_min')} value={form.price_min} onChange={set('price_min')} />
+        <Field type="number" min="0" label={t('edit.rate_max')} value={form.price_max} onChange={set('price_max')} />
+        <Button type="submit" variant="secondary"><Plus className="size-4" /> {t('common.add')}</Button>
       </form>
       <ErrorBox className="mt-3">{error}</ErrorBox>
     </Card>
@@ -161,6 +164,7 @@ function Rates({ profile, reload }) {
 }
 
 function Portfolio({ profile, reload }) {
+  const { t } = useTranslation()
   const [state, setState] = useState({ loading: false, error: '' })
 
   const upload = async (event) => {
@@ -181,20 +185,20 @@ function Portfolio({ profile, reload }) {
 
   return (
     <Card>
-      <h2 className="text-lg font-bold text-slate-900">Mes réalisations</h2>
-      <p className="mb-3 text-sm text-slate-500">Montrez votre travail : les profils avec photos inspirent davantage confiance. 20 photos maximum.</p>
+      <h2 className="text-lg font-bold text-slate-900">{t('edit.portfolio')}</h2>
+      <p className="mb-3 text-sm text-slate-500">{t('edit.portfolio_hint')}</p>
       <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
         {profile.portfolio.map((item) => (
           <div key={item.id} className="group relative overflow-hidden rounded-xl bg-slate-100">
             <img src={item.image} alt={item.caption} loading="lazy" className="aspect-square w-full object-cover" />
-            <button aria-label="Supprimer la photo" onClick={() => del(`/artisans/me/portfolio/${item.id}/`).then(reload)} className="absolute right-1 top-1 rounded-full bg-white/90 p-1.5 text-rose-600 shadow">
+            <button aria-label={t('edit.photo_delete')} onClick={() => del(`/artisans/me/portfolio/${item.id}/`).then(reload)} className="absolute right-1 top-1 rounded-full bg-white/90 p-1.5 text-rose-600 shadow">
               <Trash2 className="size-4" />
             </button>
           </div>
         ))}
         <label className="relative flex aspect-square flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-slate-300 text-xs font-semibold text-slate-500 hover:border-emerald-600 hover:text-emerald-700">
           <ImagePlus className="size-6" />
-          {state.loading ? 'Envoi...' : 'Ajouter'}
+          {state.loading ? t('common.uploading') : t('common.add')}
           <input type="file" accept="image/*" multiple className="sr-only" disabled={state.loading} onChange={upload} />
         </label>
       </div>
@@ -204,6 +208,7 @@ function Portfolio({ profile, reload }) {
 }
 
 function Documents({ profile, reload }) {
+  const { t } = useTranslation()
   const [kind, setKind] = useState('ID')
   const [state, setState] = useState({ loading: false, error: '' })
 
@@ -222,38 +227,40 @@ function Documents({ profile, reload }) {
 
   return (
     <Card>
-      <h2 className="text-lg font-bold text-slate-900">Justificatifs</h2>
-      <p className="mb-3 text-sm text-slate-500">Visibles uniquement par l'administrateur, pour vérifier votre identité et vos qualifications.</p>
+      <h2 className="text-lg font-bold text-slate-900">{t('edit.documents')}</h2>
+      <p className="mb-3 text-sm text-slate-500">{t('edit.documents_hint')}</p>
       <ul className="mb-4 space-y-2 text-sm">
         {profile.documents.map((document) => (
           <li key={document.id} className="flex items-center gap-2 rounded-xl bg-slate-50 px-3 py-2">
             <FileText className="size-4 text-slate-400" />
-            <a href={document.file} target="_blank" rel="noreferrer" className="flex-1 font-medium text-emerald-700 hover:underline">{DOCUMENT_KINDS[document.kind]}</a>
+            <a href={document.file} target="_blank" rel="noreferrer" className="flex-1 font-medium text-emerald-700 hover:underline">{documentKinds()[document.kind]}</a>
             <span className="text-xs text-slate-500">{formatDate(document.created_at)}</span>
           </li>
         ))}
-        {!profile.documents.length && <li className="text-slate-500">Aucun justificatif envoyé.</li>}
+        {!profile.documents.length && <li className="text-slate-500">{t('edit.documents_none')}</li>}
       </ul>
       <div className="flex flex-wrap items-center gap-2">
-        <select aria-label="Type de justificatif" value={kind} onChange={(e) => setKind(e.target.value)} className="rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm">
-          {Object.entries(DOCUMENT_KINDS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        <select aria-label={t('edit.doc_type')} value={kind} onChange={(e) => setKind(e.target.value)} className="rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm">
+          {Object.entries(documentKinds()).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
         <label className="relative inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">
-          <Plus className="size-4" /> {state.loading ? 'Envoi...' : 'Ajouter un fichier'}
+          <Plus className="size-4" /> {state.loading ? t('common.uploading') : t('edit.add_file')}
           <input type="file" accept="image/*,.pdf" className="sr-only" disabled={state.loading} onChange={upload} />
         </label>
       </div>
-      <p className="mt-2 text-xs text-slate-500">PDF ou image, 5 Mo maximum.</p>
+      <p className="mt-2 text-xs text-slate-500">{t('edit.doc_hint')}</p>
       <ErrorBox className="mt-3">{state.error}</ErrorBox>
     </Card>
   )
 }
 
 export default function ArtisanProfileEdit() {
-  usePageTitle('Mon profil')
+  const { t } = useTranslation()
+  usePageTitle(t('edit.title'))
   const { refreshUser } = useAuth()
   const profile = useFetch('/artisans/me/')
-  const [label, classes] = VALIDATION[profile.data?.validation_status] || VALIDATION.PENDING
+  const classes = VALIDATION_CLASSES[profile.data?.validation_status] || VALIDATION_CLASSES.PENDING
+  const label = t(`edit.status_${(profile.data?.validation_status || 'PENDING').toLowerCase()}`)
   const reload = () => {
     profile.reload()
     refreshUser()
@@ -262,9 +269,9 @@ export default function ArtisanProfileEdit() {
   if (!profile.data) return <Loadable loading={profile.loading} error={profile.error} />
   return (
     <div className="mx-auto max-w-2xl space-y-5">
-      <PageTitle title="Mon profil d'artisan" action={<span className={`rounded-full px-3 py-1 text-xs font-semibold ${classes}`}>{label}</span>} />
+      <PageTitle title={t('edit.title')} action={<span className={`rounded-full px-3 py-1 text-xs font-semibold ${classes}`}>{label}</span>} />
       {profile.data.validation_status === 'REJECTED' && (
-        <ErrorBox>Motif du refus : {profile.data.rejection_reason || 'non précisé'}. Ajoutez un nouveau justificatif pour soumettre à nouveau votre profil.</ErrorBox>
+        <ErrorBox>{t('edit.rejected_reason', { reason: profile.data.rejection_reason || t('dashboard.rejected_na') })}</ErrorBox>
       )}
       <ProfileForm profile={profile.data} onSaved={profile.setData} />
       <Documents profile={profile.data} reload={reload} />

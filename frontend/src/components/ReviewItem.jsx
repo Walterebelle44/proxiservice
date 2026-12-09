@@ -1,11 +1,13 @@
 import { CornerDownRight, Flag } from 'lucide-react'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { errorMessage, post } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { formatDate } from '../lib/constants'
 import { Avatar, Button, ErrorBox, Field, Modal, PhotoGrid, Stars } from './ui'
 
 function ReportModal({ reviewId, onClose }) {
+  const { t } = useTranslation()
   const [reason, setReason] = useState('')
   const [state, setState] = useState({ loading: false, error: '', done: false })
 
@@ -18,17 +20,17 @@ function ReportModal({ reviewId, onClose }) {
   }
 
   return (
-    <Modal title="Signaler cet avis" onClose={onClose}>
+    <Modal title={t('review.report_title')} onClose={onClose}>
       {state.done ? (
         <div className="space-y-4">
-          <p className="text-sm text-slate-600">Merci. Votre signalement a été transmis à l'administrateur, qui vous informera de sa décision.</p>
-          <Button onClick={onClose} className="w-full">Fermer</Button>
+          <p className="text-sm text-slate-600">{t('review.report_done')}</p>
+          <Button onClick={onClose} className="w-full">{t('common.close')}</Button>
         </div>
       ) : (
         <form onSubmit={submit} className="space-y-4">
-          <Field as="textarea" rows={4} required label="Pourquoi signalez-vous cet avis ?" placeholder="Propos injurieux, avis hors sujet, faux avis..." value={reason} onChange={(e) => setReason(e.target.value)} />
+          <Field as="textarea" rows={4} required label={t('review.report_reason')} placeholder={t('review.report_placeholder')} value={reason} onChange={(e) => setReason(e.target.value)} />
           <ErrorBox>{state.error}</ErrorBox>
-          <Button type="submit" variant="danger" loading={state.loading} className="w-full">Envoyer le signalement</Button>
+          <Button type="submit" variant="danger" loading={state.loading} className="w-full">{t('review.report_send')}</Button>
         </form>
       )}
     </Modal>
@@ -36,6 +38,7 @@ function ReportModal({ reviewId, onClose }) {
 }
 
 export default function ReviewItem({ review, onReplied }) {
+  const { t } = useTranslation()
   const { user } = useAuth()
   const [reporting, setReporting] = useState(false)
   const [reply, setReply] = useState('')
@@ -64,7 +67,7 @@ export default function ReviewItem({ review, onReplied }) {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Stars value={review.rating} />
-            <span className="text-xs text-slate-500">{review.category} · Prestation vérifiée</span>
+            <span className="text-xs text-slate-500">{review.category} · {t('review.verified')}</span>
           </div>
           {review.comment && <p className="mt-2 whitespace-pre-line text-sm text-slate-700">{review.comment}</p>}
           <div className="mt-3">
@@ -75,7 +78,7 @@ export default function ReviewItem({ review, onReplied }) {
             <div className="mt-3 flex gap-2 rounded-xl bg-slate-50 p-3 text-sm">
               <CornerDownRight className="mt-0.5 size-4 shrink-0 text-slate-400" />
               <div>
-                <p className="font-semibold text-slate-800">Réponse de l'artisan</p>
+                <p className="font-semibold text-slate-800">{t('review.artisan_reply')}</p>
                 <p className="whitespace-pre-line text-slate-600">{review.reply}</p>
               </div>
             </div>
@@ -83,23 +86,23 @@ export default function ReviewItem({ review, onReplied }) {
 
           {isOwner && !review.reply && !state.open && (
             <Button variant="secondary" size="sm" className="mt-3" onClick={() => setState((s) => ({ ...s, open: true }))}>
-              Répondre à cet avis
+              {t('review.reply_cta')}
             </Button>
           )}
           {state.open && (
             <form onSubmit={sendReply} className="mt-3 space-y-2">
-              <Field as="textarea" rows={3} required placeholder="Votre réponse sera publique. Vous ne pouvez répondre qu'une seule fois." value={reply} onChange={(e) => setReply(e.target.value)} />
+              <Field as="textarea" rows={3} required placeholder={t('review.reply_placeholder')} value={reply} onChange={(e) => setReply(e.target.value)} />
               <ErrorBox>{state.error}</ErrorBox>
               <div className="flex gap-2">
-                <Button type="submit" size="sm" loading={state.loading}>Publier la réponse</Button>
-                <Button type="button" variant="ghost" size="sm" onClick={() => setState((s) => ({ ...s, open: false }))}>Annuler</Button>
+                <Button type="submit" size="sm" loading={state.loading}>{t('review.reply_publish')}</Button>
+                <Button type="button" variant="ghost" size="sm" onClick={() => setState((s) => ({ ...s, open: false }))}>{t('common.cancel')}</Button>
               </div>
             </form>
           )}
 
           {user && user.role !== 'ADMIN' && (
             <button onClick={() => setReporting(true)} className="mt-3 inline-flex items-center gap-1 text-xs text-slate-400 hover:text-rose-600">
-              <Flag className="size-3.5" /> Signaler
+              <Flag className="size-3.5" /> {t('review.report')}
             </button>
           )}
         </div>
