@@ -34,7 +34,7 @@ export default function Register() {
   const submit = (event) => {
     event.preventDefault()
     if (isArtisan && !form.categories.length) return setState({ loading: false, error: 'Choisissez au moins un métier.' })
-    const { consent: _consent, categories: chosen, zone, ...values } = form
+    const { categories: chosen, zone, ...values } = form
     setState({ loading: true, error: '' })
     return register(isArtisan ? { ...values, categories: chosen, zone } : values)
       .then((created) => navigate(created.role === 'ARTISAN' ? '/artisan/profil' : '/', { replace: true }))
