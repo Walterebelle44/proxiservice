@@ -2,6 +2,7 @@ import { Hammer, User } from 'lucide-react'
 import { useState } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { Button, Card, ErrorBox, Field } from '../components/ui'
+import ZonePicker from '../components/ZonePicker'
 import { errorMessage, useFetch } from '../lib/api'
 import { usePageTitle } from '../lib/usePageTitle'
 import { homeFor, useAuth } from '../lib/auth'
@@ -17,11 +18,11 @@ export default function Register() {
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const categories = useFetch('/categories/')
-  const zones = useFetch('/zones/')
   const [form, setForm] = useState({
     role: params.get('role') === 'ARTISAN' ? 'ARTISAN' : 'CLIENT',
-    first_name: '', last_name: '', phone: '', email: '', password: '', categories: [], zone: '', consent: false,
+    first_name: '', last_name: '', phone: '', email: '', password: '', categories: [], consent: false,
   })
+  const [loc, setLoc] = useState({})
   const [state, setState] = useState({ loading: false, error: '' })
   const set = (key) => (event) => setForm({ ...form, [key]: event.target.value })
   const isArtisan = form.role === 'ARTISAN'
@@ -34,9 +35,10 @@ export default function Register() {
   const submit = (event) => {
     event.preventDefault()
     if (isArtisan && !form.categories.length) return setState({ loading: false, error: 'Choisissez au moins un métier.' })
-    const { categories: chosen, zone, ...values } = form
+    if (isArtisan && !(loc.zone_city && loc.zone_district)) return setState({ loading: false, error: 'Choisissez votre pays, votre ville et votre quartier.' })
+    const { categories: chosen, ...values } = form
     setState({ loading: true, error: '' })
-    return register(isArtisan ? { ...values, categories: chosen, zone } : values)
+    return register(isArtisan ? { ...values, categories: chosen, ...loc } : values)
       .then((created) => navigate(created.role === 'ARTISAN' ? '/artisan/profil' : '/', { replace: true }))
       .catch((error) => setState({ loading: false, error: errorMessage(error) }))
   }
@@ -94,10 +96,7 @@ export default function Register() {
                   ))}
                 </div>
               </fieldset>
-              <Field as="select" label="Votre zone" required value={form.zone} onChange={set('zone')}>
-                <option value="">Choisir un quartier</option>
-                {zones.data?.map((zone) => <option key={zone.id} value={zone.id}>{zone.district}, {zone.city}</option>)}
-              </Field>
+              <ZonePicker onChange={setLoc} />
               <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
                 Après l'inscription, complétez votre profil et ajoutez une pièce d'identité. Votre profil sera visible des clients après validation par l'administrateur.
               </p>

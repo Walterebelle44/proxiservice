@@ -58,7 +58,7 @@ export default function AdminArtisans() {
                   <div className="min-w-0 flex-1">
                     <p className="font-bold text-slate-900">{artisan.name}</p>
                     <p className="text-sm font-medium text-emerald-800">{artisan.categories.map((c) => c.name).join(' · ')}</p>
-                    <p className="text-sm text-slate-500">{artisan.zone.district}, {artisan.zone.city} · {artisan.phone}</p>
+                    <p className="text-sm text-slate-500">{[artisan.zone.district, artisan.zone.city, artisan.zone.country].filter(Boolean).join(', ')} · {artisan.phone}</p>
                     <p className="text-xs text-slate-400">Inscrit le {formatDate(artisan.created_at)} · {artisan.years_experience} ans d'expérience</p>
                   </div>
                 </div>

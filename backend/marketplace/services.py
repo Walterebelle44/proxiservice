@@ -2,11 +2,12 @@ import statistics
 from datetime import timedelta
 
 from django.conf import settings
+from django.db import IntegrityError
 from django.db.models import Avg, Count
 from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied, ValidationError
 
-from .models import ArtisanProfile, Notification, Review, ServiceRequest
+from .models import ArtisanProfile, Notification, Review, ServiceRequest, Zone
 
 S = ServiceRequest.Status
 COMPLETED = [S.DONE, S.REVIEWED]
@@ -23,6 +24,18 @@ BADGE_REACTIVE_MIN_RESPONSES = 3
 
 def notify(user, kind, title, body="", link=""):
     Notification.objects.create(user=user, kind=kind, title=title, body=body[:255], link=link)
+
+
+def resolve_zone(country="", city="", district=""):
+    """Retrouve la zone existante ou la crée — l'inscription est ouverte à tous les pays/villes/quartiers."""
+    city, district, country = city.strip(), district.strip(), country.strip()
+    existing = Zone.objects.filter(city__iexact=city, district__iexact=district).first()
+    if existing:
+        return existing
+    try:
+        return Zone.objects.create(country=country, city=city, district=district)
+    except IntegrityError:
+        return Zone.objects.get(city__iexact=city, district__iexact=district)
 
 
 def global_average():

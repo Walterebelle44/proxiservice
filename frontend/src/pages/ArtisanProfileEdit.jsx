@@ -1,6 +1,7 @@
 import { FileText, ImagePlus, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Button, Card, ErrorBox, Field, Loadable, PageTitle } from '../components/ui'
+import ZonePicker from '../components/ZonePicker'
 import { del, errorMessage, patch, post, toFormData, useFetch } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { DOCUMENT_KINDS, compressImage, formatDate, formatPrice } from '../lib/constants'
@@ -14,10 +15,13 @@ const VALIDATION = {
 
 function ProfileForm({ profile, onSaved }) {
   const categories = useFetch('/categories/')
-  const zones = useFetch('/zones/')
   const [form, setForm] = useState(() => ({
     description: profile.description, specialties: profile.specialties, years_experience: profile.years_experience,
-    address: profile.address, hours: profile.hours, zone: profile.zone.id, categories: profile.categories.map((c) => c.id),
+    address: profile.address, hours: profile.hours, categories: profile.categories.map((c) => c.id),
+  }))
+  const [zoneSel, setZoneSel] = useState(() => ({
+    zone: profile.zone.id,
+    zone_country: profile.zone.country, zone_city: profile.zone.city, zone_district: profile.zone.district,
   }))
   const [state, setState] = useState({ loading: false, error: '', saved: false })
   const set = (key) => (event) => setForm({ ...form, [key]: event.target.value })
@@ -27,7 +31,7 @@ function ProfileForm({ profile, onSaved }) {
   const submit = (event) => {
     event.preventDefault()
     setState({ loading: true, error: '', saved: false })
-    patch('/artisans/me/', form)
+    patch('/artisans/me/', { ...form, ...zoneSel })
       .then((updated) => {
         onSaved(updated)
         setState({ loading: false, error: '', saved: true })
@@ -61,10 +65,8 @@ function ProfileForm({ profile, onSaved }) {
         <Field as="textarea" rows={4} label="Présentation" placeholder="Présentez votre parcours, votre façon de travailler, vos garanties." value={form.description} onChange={set('description')} />
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field type="number" min="0" max="70" label="Années d'expérience" value={form.years_experience} onChange={set('years_experience')} />
-          <Field as="select" label="Zone d'intervention" required value={form.zone} onChange={set('zone')}>
-            {zones.data?.map((zone) => <option key={zone.id} value={zone.id}>{zone.district}, {zone.city}</option>)}
-          </Field>
         </div>
+        <ZonePicker initial={profile.zone} onChange={setZoneSel} />
         <Field label="Adresse de l'atelier" placeholder="Quartier, rue, repère" value={form.address} onChange={set('address')} />
         <Field label="Horaires" placeholder="Ex. : Lun - Sam, 8h - 18h" value={form.hours} onChange={set('hours')} />
         <ErrorBox>{state.error}</ErrorBox>

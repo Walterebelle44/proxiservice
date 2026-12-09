@@ -4,6 +4,7 @@ import { useSearchParams } from 'react-router-dom'
 import ArtisanCard from '../components/ArtisanCard'
 import { Button, Empty, ErrorBox, Spinner } from '../components/ui'
 import { api, errorMessage, useFetch } from '../lib/api'
+import { cityOptions } from '../lib/countries'
 import { usePageTitle } from '../lib/usePageTitle'
 
 const SELECT = 'rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm focus:border-emerald-600 focus:outline-none'
@@ -43,7 +44,7 @@ export default function Artisans() {
       .catch((error) => setState((s) => ({ ...s, loading: false, error: errorMessage(error) })))
   }
 
-  const cities = [...new Set((zones.data || []).map((zone) => zone.city))]
+  const cities = cityOptions(zones.data || [])
   const category = params.get('category') || ''
 
   return (
@@ -89,7 +90,7 @@ export default function Artisans() {
       <div className="mb-5 flex flex-wrap items-center gap-2">
         <select aria-label="Ville" className={SELECT} value={params.get('city') || ''} onChange={(e) => update('city', e.target.value)}>
           <option value="">Toutes les villes</option>
-          {cities.map((city) => <option key={city}>{city}</option>)}
+          {cities.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
         </select>
         <select aria-label="Note minimale" className={SELECT} value={params.get('min_rating') || ''} onChange={(e) => update('min_rating', e.target.value)}>
           <option value="">Toutes les notes</option>

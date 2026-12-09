@@ -3,6 +3,7 @@ import { useState } from 'react'
 import ArtisanCard from '../components/ArtisanCard'
 import { Empty, Loadable, PageTitle, Tabs } from '../components/ui'
 import { useFetch } from '../lib/api'
+import { cityOptions } from '../lib/countries'
 import { usePageTitle } from '../lib/usePageTitle'
 
 export default function Ranking() {
@@ -12,7 +13,7 @@ export default function Ranking() {
   const categories = useFetch('/categories/')
   const zones = useFetch('/zones/')
   const ranking = useFetch(`/artisans/?ordering=ranking&rated=1&page_size=20&category=${category}&city=${encodeURIComponent(city)}`)
-  const cities = [...new Set((zones.data || []).map((zone) => zone.city))]
+  const cities = cityOptions(zones.data || [])
 
   return (
     <div>
@@ -24,7 +25,7 @@ export default function Ranking() {
         <Tabs tabs={[['', 'Tous'], ...(categories.data || []).map((c) => [c.slug, c.name])]} value={category} onChange={setCategory} />
         <select aria-label="Ville" value={city} onChange={(e) => setCity(e.target.value)} className="mb-5 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm">
           <option value="">Toutes les villes</option>
-          {cities.map((name) => <option key={name}>{name}</option>)}
+          {cities.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
         </select>
       </div>
       <Loadable {...ranking}>
