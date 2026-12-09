@@ -1,4 +1,5 @@
 import { ClipboardList, Flag, Star, UserCheck, Users, Wrench } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { Card, Loadable, PageTitle } from '../../components/ui'
 import { useFetch } from '../../lib/api'
@@ -17,6 +18,7 @@ function Stat({ icon: Icon, label, value, tone, to }) {
 }
 
 function Bars({ title, rows, color = 'bg-emerald-600' }) {
+  const { t } = useTranslation()
   const max = Math.max(1, ...rows.map((row) => row.count))
   return (
     <Card>
@@ -36,37 +38,38 @@ function Bars({ title, rows, color = 'bg-emerald-600' }) {
           ))}
         </ul>
       ) : (
-        <p className="text-sm text-slate-500">Aucune donnée.</p>
+        <p className="text-sm text-slate-500">{t('admin.no_data')}</p>
       )}
     </Card>
   )
 }
 
-const monthLabel = (value) => new Date(`${value}-01`).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })
+const monthLabel = (value, lang) => new Date(`${value}-01`).toLocaleDateString(lang ? 'en-GB' : 'fr-FR', { month: 'long', year: 'numeric' })
 
 export default function AdminDashboard() {
-  usePageTitle('Tableau de bord')
+  const { t, i18n } = useTranslation()
+  usePageTitle(t('admin.dash_title'))
   const stats = useFetch('/admin/stats/')
   const data = stats.data
 
   return (
     <div>
-      <PageTitle title="Tableau de bord" subtitle="Vue d'ensemble de la plateforme." />
+      <PageTitle title={t('admin.dash_title')} subtitle={t('admin.dash_subtitle')} />
       <Loadable loading={stats.loading} error={stats.error}>
         {data && (
           <div className="space-y-5">
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-              <Stat icon={UserCheck} label="Artisans à valider" value={data.artisans_pending} tone="bg-amber-100 text-amber-700" to="/admin/artisans" />
-              <Stat icon={Flag} label="Signalements ouverts" value={data.reports_open} tone="bg-rose-100 text-rose-700" to="/admin/signalements" />
-              <Stat icon={Users} label="Clients inscrits" value={data.clients} tone="bg-sky-100 text-sky-700" to="/admin/utilisateurs" />
-              <Stat icon={Wrench} label="Artisans inscrits" value={data.artisans} tone="bg-emerald-100 text-emerald-700" to="/admin/utilisateurs" />
-              <Stat icon={ClipboardList} label="Demandes de prestation" value={data.requests} tone="bg-violet-100 text-violet-700" />
-              <Stat icon={Star} label={`Note moyenne sur ${data.reviews} avis`} value={data.reviews ? formatRating(data.average_rating) : '-'} tone="bg-amber-100 text-amber-700" />
+              <Stat icon={UserCheck} label={t('admin.stat_pending')} value={data.artisans_pending} tone="bg-amber-100 text-amber-700" to="/admin/artisans" />
+              <Stat icon={Flag} label={t('admin.stat_reports')} value={data.reports_open} tone="bg-rose-100 text-rose-700" to="/admin/signalements" />
+              <Stat icon={Users} label={t('admin.stat_clients')} value={data.clients} tone="bg-sky-100 text-sky-700" to="/admin/utilisateurs" />
+              <Stat icon={Wrench} label={t('admin.stat_artisans')} value={data.artisans} tone="bg-emerald-100 text-emerald-700" to="/admin/utilisateurs" />
+              <Stat icon={ClipboardList} label={t('admin.stat_requests')} value={data.requests} tone="bg-violet-100 text-violet-700" />
+              <Stat icon={Star} label={t('admin.stat_rating', { count: data.reviews })} value={data.reviews ? formatRating(data.average_rating) : '-'} tone="bg-amber-100 text-amber-700" />
             </div>
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-              <Bars title="Demandes par statut" rows={data.requests_by_status} />
-              <Bars title="Artisans validés par métier" rows={data.artisans_by_category.map((row) => ({ label: row.name, count: row.count }))} color="bg-sky-600" />
-              <Bars title="Inscriptions par mois" rows={data.signups_by_month.map((row) => ({ label: monthLabel(row.month), count: row.count }))} color="bg-amber-500" />
+              <Bars title={t('admin.bars_status')} rows={data.requests_by_status.map((row) => ({ label: t(`status.${row.status}`), count: row.count }))} />
+              <Bars title={t('admin.bars_trades')} rows={data.artisans_by_category.map((row) => ({ label: row.name, count: row.count }))} color="bg-sky-600" />
+              <Bars title={t('admin.bars_months')} rows={data.signups_by_month.map((row) => ({ label: monthLabel(row.month, i18n.language?.startsWith('en')), count: row.count }))} color="bg-amber-500" />
             </div>
           </div>
         )}

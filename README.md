@@ -130,6 +130,7 @@ Format : JSON, authentification `Authorization: Bearer <access>` (refresh via `a
 - Signalements et modération, favoris, pages légales (CGU, confidentialité)
 - SEO : balises Open Graph et JSON-LD `LocalBusiness` sur les profils, bouton partager, titres par page
 - Mode sombre (bascule dans l'en-tête, mémorisée), toasts de confirmation, boîtes de dialogue stylisées
+- **Interface bilingue FR / EN** : bascule dans l'en-tête, détection de la langue du navigateur, préférence mémorisée (i18next + `react-i18next`, locales `src/locales/`)
 - Jauge de complétion du profil artisan pour guider vers la validation
 - Back-office : validation des artisans, suspension des comptes, catalogue (métiers/zones), statistiques
 

@@ -1,6 +1,8 @@
 import { AlertCircle, CheckCircle2, Loader2, Star, X } from 'lucide-react'
 import { Component, createContext, useContext, useEffect, useId, useState } from 'react'
-import { BADGES, STATUS, categoryStyle, formatRating } from '../lib/constants'
+import { useTranslation } from 'react-i18next'
+import i18n from '../i18n'
+import { badges, categoryStyle, formatRating, status } from '../lib/constants'
 
 const cx = (...parts) => parts.filter(Boolean).join(' ')
 
@@ -33,13 +35,14 @@ const INPUT =
   'w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm placeholder:text-slate-400 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/20'
 
 export function Field({ label, hint, as: Tag = 'input', className, children, ...props }) {
+  const { t } = useTranslation()
   const id = useId()
   return (
     <div className={className}>
       {label && (
         <label htmlFor={id} className="mb-1.5 block text-sm font-medium text-slate-700">
           {label}
-          {!props.required && Tag !== 'select' && label && <span className="font-normal text-slate-400"> (facultatif)</span>}
+          {!props.required && Tag !== 'select' && label && <span className="font-normal text-slate-400"> ({t('common.optional')})</span>}
         </label>
       )}
       <Tag id={id} className={INPUT} {...props}>
@@ -59,8 +62,9 @@ export function Card({ className, children, ...props }) {
 }
 
 export function Stars({ value = 0, size = 'size-4' }) {
+  const { t } = useTranslation()
   return (
-    <span className="inline-flex" role="img" aria-label={`${formatRating(value)} sur 5`}>
+    <span className="inline-flex" role="img" aria-label={t('ui.stars_label', { rating: formatRating(value) })}>
       {[1, 2, 3, 4, 5].map((i) => (
         <Star key={i} className={cx(size, i <= Math.round(value) ? 'fill-amber-400 text-amber-400' : 'fill-slate-200 text-slate-200')} />
       ))}
@@ -69,17 +73,19 @@ export function Stars({ value = 0, size = 'size-4' }) {
 }
 
 export function Rating({ value, count, className }) {
-  if (!count) return <span className={cx('text-sm text-slate-500', className)}>Pas encore d'avis</span>
+  const { t } = useTranslation()
+  if (!count) return <span className={cx('text-sm text-slate-500', className)}>{t('ui.no_reviews')}</span>
   return (
     <span className={cx('inline-flex items-center gap-1.5 text-sm', className)}>
       <Star className="size-4 fill-amber-400 text-amber-400" />
       <span className="font-bold text-slate-900">{formatRating(value)}</span>
-      <span className="text-slate-500">({count} avis)</span>
+      <span className="text-slate-500">({t('ui.review_count', { count })})</span>
     </span>
   )
 }
 
 export function StarInput({ value, onChange, label }) {
+  const { t } = useTranslation()
   return (
     <div className="flex gap-1" role="radiogroup" aria-label={label}>
       {[1, 2, 3, 4, 5].map((i) => (
@@ -88,7 +94,7 @@ export function StarInput({ value, onChange, label }) {
           type="button"
           role="radio"
           aria-checked={value === i}
-          aria-label={`${i} étoile${i > 1 ? 's' : ''}`}
+          aria-label={t('ui.star_label', { count: i })}
           onClick={() => onChange(i)}
           className="rounded-lg p-1 transition hover:scale-110"
         >
@@ -113,7 +119,8 @@ export function Avatar({ name = '', src, size = 'size-12', text = 'text-base' })
 }
 
 export function BadgeChip({ code }) {
-  const badge = BADGES[code]
+  useTranslation()
+  const badge = badges()[code]
   if (!badge) return null
   const Icon = badge.icon
   return (
@@ -133,8 +140,9 @@ export function Badges({ codes = [], className }) {
   )
 }
 
-export function StatusPill({ status }) {
-  const item = STATUS[status] || STATUS.PENDING
+export function StatusPill({ status: code }) {
+  useTranslation()
+  const item = status()[code] || status().PENDING
   return <span className={cx('inline-flex rounded-full px-2.5 py-1 text-xs font-semibold', item.classes)}>{item.label}</span>
 }
 
@@ -148,8 +156,9 @@ export function CategoryIcon({ icon, size = 'size-12', iconSize = 'size-6' }) {
 }
 
 export function Spinner({ className = 'py-16' }) {
+  const { t } = useTranslation()
   return (
-    <div className={cx('flex justify-center', className)} role="status" aria-label="Chargement">
+    <div className={cx('flex justify-center', className)} role="status" aria-label={t('common.loading')}>
       <Loader2 className="size-8 animate-spin text-emerald-700" />
     </div>
   )
@@ -194,11 +203,11 @@ export class ErrorBoundary extends Component {
     return (
       <div className="flex flex-col items-center rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
         <AlertCircle className="mb-3 size-10 text-slate-300" />
-        <p className="font-semibold text-slate-800">Une erreur est survenue</p>
-        <p className="mt-1 max-w-sm text-sm text-slate-500">L'affichage de cette page a planté. Vous pouvez réessayer ou recharger.</p>
+        <p className="font-semibold text-slate-800">{i18n.t('common.error')}</p>
+        <p className="mt-1 max-w-sm text-sm text-slate-500">{i18n.t('common.crash_hint')}</p>
         <div className="mt-4 flex gap-2">
-          <Button variant="secondary" onClick={() => this.setState({ error: null })}>Réessayer</Button>
-          <Button onClick={() => window.location.reload()}>Recharger la page</Button>
+          <Button variant="secondary" onClick={() => this.setState({ error: null })}>{i18n.t('common.retry')}</Button>
+          <Button onClick={() => window.location.reload()}>{i18n.t('common.reload_page')}</Button>
         </div>
       </div>
     )
@@ -239,6 +248,8 @@ export function Tabs({ tabs, value, onChange }) {
 }
 
 export function Modal({ title, onClose, children }) {
+  const { t } = useTranslation()
+  const closeLabel = t('common.close')
   useEffect(() => {
     const onKey = (event) => event.key === 'Escape' && onClose()
     document.addEventListener('keydown', onKey)
@@ -255,7 +266,7 @@ export function Modal({ title, onClose, children }) {
       >
         <div className="mb-4 flex items-center justify-between gap-4">
           <h2 className="text-lg font-bold text-slate-900">{title}</h2>
-          <button onClick={onClose} aria-label="Fermer" className="rounded-full p-1.5 text-slate-500 hover:bg-slate-100">
+          <button onClick={onClose} aria-label={closeLabel} className="rounded-full p-1.5 text-slate-500 hover:bg-slate-100">
             <X className="size-5" />
           </button>
         </div>
@@ -279,14 +290,15 @@ export function PhotoGrid({ photos = [], className = 'grid-cols-3 sm:grid-cols-4
 }
 
 export function FilePicker({ label, files, onChange, max = 5 }) {
+  const { t } = useTranslation()
   const id = useId()
   return (
     <div className="relative">
       <span className="mb-1.5 block text-sm font-medium text-slate-700">
-        {label} <span className="font-normal text-slate-400">(facultatif, {max} maximum)</span>
+        {label} <span className="font-normal text-slate-400">({t('ui.optional_max', { max })})</span>
       </span>
       <label htmlFor={id} className="flex items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-4 text-sm text-slate-600 hover:border-emerald-600 hover:text-emerald-700">
-        {files.length ? `${files.length} photo${files.length > 1 ? 's' : ''} sélectionnée${files.length > 1 ? 's' : ''}` : 'Toucher pour ajouter des photos'}
+        {files.length ? t('ui.photos_selected', { count: files.length }) : t('ui.pick_photos')}
       </label>
       <input
         id={id}
@@ -304,6 +316,7 @@ const ToastContext = createContext(null)
 const ConfirmContext = createContext(null)
 
 export function AppProviders({ children }) {
+  const { t } = useTranslation()
   const [toasts, setToasts] = useState([])
   const [confirm, setConfirm] = useState(null)
 
@@ -340,8 +353,8 @@ export function AppProviders({ children }) {
             <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-5 shadow-xl">
               <p className="text-sm font-semibold text-slate-900">{confirm.message}</p>
               <div className="mt-4 flex justify-end gap-2">
-                <Button variant="secondary" size="sm" onClick={() => answer(false)} autoFocus>Annuler</Button>
-                <Button variant="danger" size="sm" onClick={() => answer(true)}>Confirmer</Button>
+                <Button variant="secondary" size="sm" onClick={() => answer(false)} autoFocus>{t('common.cancel')}</Button>
+                <Button variant="danger" size="sm" onClick={() => answer(true)}>{t('common.confirm')}</Button>
               </div>
             </div>
           </div>

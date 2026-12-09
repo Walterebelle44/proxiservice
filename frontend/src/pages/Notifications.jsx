@@ -1,4 +1,5 @@
 import { Bell } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import { Button, Empty, Loadable, PageTitle } from '../components/ui'
 import { post, useFetch } from '../lib/api'
@@ -6,7 +7,8 @@ import { timeAgo } from '../lib/constants'
 import { usePageTitle } from '../lib/usePageTitle'
 
 export default function Notifications() {
-  usePageTitle('Notifications')
+  const { t } = useTranslation()
+  usePageTitle(t('notif.title'))
   const navigate = useNavigate()
   const notifications = useFetch('/notifications/')
   const items = notifications.data?.results || []
@@ -28,8 +30,8 @@ export default function Notifications() {
   return (
     <div className="mx-auto max-w-2xl">
       <PageTitle
-        title="Notifications"
-        action={notifications.data?.unread > 0 && <Button variant="secondary" size="sm" onClick={() => markRead()}>Tout marquer comme lu</Button>}
+        title={t('notif.title')}
+        action={notifications.data?.unread > 0 && <Button variant="secondary" size="sm" onClick={() => markRead()}>{t('notif.mark_read')}</Button>}
       />
       <Loadable {...notifications}>
         {items.length ? (
@@ -48,7 +50,7 @@ export default function Notifications() {
             ))}
           </ul>
         ) : (
-          <Empty icon={Bell} title="Aucune notification">Vous serez prévenu ici de l'avancement de vos demandes.</Empty>
+          <Empty icon={Bell} title={t('notif.empty')}>{t('notif.empty_sub')}</Empty>
         )}
       </Loadable>
     </div>

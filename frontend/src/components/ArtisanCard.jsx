@@ -1,9 +1,11 @@
 import { CheckSquare, MapPin, Square } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { useCompare } from '../lib/compare'
 import { Avatar, Badges, Rating } from './ui'
 
 export default function ArtisanCard({ artisan, rank }) {
+  const { t } = useTranslation()
   const { has, toggle } = useCompare()
   const selected = has(artisan.id)
   return (
@@ -24,7 +26,7 @@ export default function ArtisanCard({ artisan, rank }) {
           <h3 className="truncate font-bold text-slate-900 group-hover:text-emerald-800">{artisan.name}</h3>
           <span className={`mt-1 shrink-0 text-xs font-semibold ${artisan.available ? 'text-emerald-700' : 'text-slate-400'}`}>
             <span className={`mr-1 inline-block size-2 rounded-full ${artisan.available ? 'bg-emerald-500' : 'bg-slate-300'}`} />
-            {artisan.available ? 'Disponible' : 'Occupé'}
+            {artisan.available ? t('artisan.available') : t('artisan.busy')}
           </span>
         </div>
         <p className="text-sm font-medium text-emerald-800">{artisan.categories.map((c) => c.name).join(' · ')}</p>
@@ -33,7 +35,7 @@ export default function ArtisanCard({ artisan, rank }) {
           <span className="inline-flex items-center gap-1 text-sm text-slate-500">
             <MapPin className="size-3.5" />
             {[artisan.zone.district, artisan.zone.city, artisan.zone.country].filter(Boolean).join(', ')}
-            {artisan.distance_km != null && <span className="font-semibold text-emerald-700">· à {String(artisan.distance_km).replace('.', ',')} km</span>}
+            {artisan.distance_km != null && <span className="font-semibold text-emerald-700">· {t('artisan.distance_km', { km: String(artisan.distance_km).replace('.', ',') })}</span>}
           </span>
         </div>
         {artisan.specialties && <p className="mt-1.5 line-clamp-1 text-sm text-slate-600">{artisan.specialties}</p>}
@@ -54,7 +56,7 @@ export default function ArtisanCard({ artisan, rank }) {
             }`}
           >
             {selected ? <CheckSquare className="size-3.5" /> : <Square className="size-3.5" />}
-            {selected ? 'Sélectionné' : 'Comparer'}
+            {selected ? t('compare.selected') : t('compare.compare')}
           </button>
         </div>
       </div>

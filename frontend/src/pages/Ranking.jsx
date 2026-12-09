@@ -1,5 +1,6 @@
 import { Trophy } from 'lucide-react'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import ArtisanCard from '../components/ArtisanCard'
 import { Empty, Loadable, PageTitle, Tabs } from '../components/ui'
 import { useFetch } from '../lib/api'
@@ -7,7 +8,8 @@ import { cityOptions } from '../lib/countries'
 import { usePageTitle } from '../lib/usePageTitle'
 
 export default function Ranking() {
-  usePageTitle('Classement')
+  const { t } = useTranslation()
+  usePageTitle(t('ranking.title'))
   const [category, setCategory] = useState('')
   const [city, setCity] = useState('')
   const categories = useFetch('/categories/')
@@ -17,14 +19,11 @@ export default function Ranking() {
 
   return (
     <div>
-      <PageTitle
-        title="Classement des artisans"
-        subtitle="Le classement tient compte de la note et du nombre d'avis : une bonne note confirmée par de nombreux clients pèse plus qu'un seul avis parfait."
-      />
+      <PageTitle title={t('ranking.title')} subtitle={t('ranking.subtitle')} />
       <div className="flex flex-wrap items-start gap-x-3">
-        <Tabs tabs={[['', 'Tous'], ...(categories.data || []).map((c) => [c.slug, c.name])]} value={category} onChange={setCategory} />
-        <select aria-label="Ville" value={city} onChange={(e) => setCity(e.target.value)} className="mb-5 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm">
-          <option value="">Toutes les villes</option>
+        <Tabs tabs={[['', t('common.all')], ...(categories.data || []).map((c) => [c.slug, c.name])]} value={category} onChange={setCategory} />
+        <select aria-label={t('zone.city')} value={city} onChange={(e) => setCity(e.target.value)} className="mb-5 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm">
+          <option value="">{t('common.all_cities')}</option>
           {cities.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
         </select>
       </div>
@@ -34,7 +33,7 @@ export default function Ranking() {
             {ranking.data.results.map((artisan, index) => <ArtisanCard key={artisan.id} artisan={artisan} rank={index + 1} />)}
           </div>
         ) : (
-          <Empty icon={Trophy} title="Pas encore de classement">Aucun artisan noté ne correspond à ces critères.</Empty>
+          <Empty icon={Trophy} title={t('ranking.empty')}>{t('ranking.empty_sub')}</Empty>
         )}
       </Loadable>
     </div>

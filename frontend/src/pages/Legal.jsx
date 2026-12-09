@@ -1,12 +1,14 @@
+import { useTranslation } from 'react-i18next'
 import { Card, PageTitle } from '../components/ui'
-import { CGU, PRIVACY } from '../lib/content'
+import { cguSections, privacySections } from '../lib/content'
 import { usePageTitle } from '../lib/usePageTitle'
 
 export function LegalPage({ title, sections }) {
+  const { t } = useTranslation()
   usePageTitle(title)
   return (
     <div className="mx-auto max-w-3xl">
-      <PageTitle title={title} subtitle="Document de démonstration — version du 7 décembre 2026." />
+      <PageTitle title={title} subtitle={t('legal.subtitle')} />
       <Card className="space-y-6 p-6 sm:p-8">
         {sections.map(([heading, body]) => (
           <section key={heading}>
@@ -19,5 +21,12 @@ export function LegalPage({ title, sections }) {
   )
 }
 
-export const TermsPage = () => <LegalPage title="Conditions d'utilisation" sections={CGU} />
-export const PrivacyPage = () => <LegalPage title="Politique de confidentialité" sections={PRIVACY} />
+export function TermsPage() {
+  const { t } = useTranslation()
+  return <LegalPage title={t('legal.terms')} sections={cguSections()} />
+}
+
+export function PrivacyPage() {
+  const { t } = useTranslation()
+  return <LegalPage title={t('legal.privacy_title')} sections={privacySections()} />
+}
