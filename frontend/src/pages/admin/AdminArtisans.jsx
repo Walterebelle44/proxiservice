@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Avatar, Button, Card, Empty, ErrorBox, Field, Loadable, Modal, PageTitle, PhotoGrid, Tabs } from '../../components/ui'
 import { errorMessage, post, useFetch } from '../../lib/api'
 import { DOCUMENT_KINDS, formatDate } from '../../lib/constants'
+import { usePageTitle } from '../../lib/usePageTitle'
 
 const TABS = [['PENDING', 'À valider'], ['VALIDATED', 'Validés'], ['REJECTED', 'Rejetés']]
 
@@ -28,6 +29,7 @@ function RejectModal({ artisan, onClose, onDone }) {
 }
 
 export default function AdminArtisans() {
+  usePageTitle('Validation des artisans')
   const [status, setStatus] = useState('PENDING')
   const artisans = useFetch(`/admin/artisans/?status=${status}`)
   const [rejecting, setRejecting] = useState(null)

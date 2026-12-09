@@ -5,6 +5,7 @@ import { Avatar, Button, Empty, Loadable, PageTitle, StatusPill, Tabs } from '..
 import { useFetch } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { timeAgo } from '../lib/constants'
+import { usePageTitle } from '../lib/usePageTitle'
 
 export function RequestCard({ request, asArtisan }) {
   const other = asArtisan ? request.client_info : request.artisan_info
@@ -32,6 +33,7 @@ export function RequestCard({ request, asArtisan }) {
 }
 
 export default function Requests() {
+  usePageTitle('Mes demandes')
   const { user } = useAuth()
   const asArtisan = user.role === 'ARTISAN'
   const [group, setGroup] = useState('open')

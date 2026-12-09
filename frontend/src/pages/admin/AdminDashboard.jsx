@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { Card, Loadable, PageTitle } from '../../components/ui'
 import { useFetch } from '../../lib/api'
 import { formatRating } from '../../lib/constants'
+import { usePageTitle } from '../../lib/usePageTitle'
 
 function Stat({ icon: Icon, label, value, tone, to }) {
   const content = (
@@ -44,6 +45,7 @@ function Bars({ title, rows, color = 'bg-emerald-600' }) {
 const monthLabel = (value) => new Date(`${value}-01`).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })
 
 export default function AdminDashboard() {
+  usePageTitle('Tableau de bord')
   const stats = useFetch('/admin/stats/')
   const data = stats.data
 

@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Button, Card, CategoryIcon, ErrorBox, Field, Loadable, PageTitle } from '../../components/ui'
 import { del, errorMessage, patch, post, useFetch } from '../../lib/api'
 import { CATEGORY_STYLES } from '../../lib/constants'
+import { usePageTitle } from '../../lib/usePageTitle'
 
 const ICON_LABELS = { droplets: 'Goutte', zap: 'Éclair', scissors: 'Ciseaux', hammer: 'Marteau', paintbrush: 'Pinceau', wrench: 'Clé' }
 const slugify = (text) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
@@ -108,6 +109,7 @@ function Zones() {
 }
 
 export default function AdminCatalog() {
+  usePageTitle('Catalogue')
   return (
     <div>
       <PageTitle title="Catalogue" subtitle="Ajoutez des métiers et des zones sans toucher au code." />

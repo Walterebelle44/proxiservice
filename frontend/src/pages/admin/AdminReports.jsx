@@ -3,10 +3,12 @@ import { useState } from 'react'
 import { Button, Card, Empty, ErrorBox, Loadable, PageTitle, Stars, Tabs } from '../../components/ui'
 import { errorMessage, post, useFetch } from '../../lib/api'
 import { formatDate } from '../../lib/constants'
+import { usePageTitle } from '../../lib/usePageTitle'
 
 const TABS = [['OPEN', 'À traiter'], ['RESOLVED', 'Sanctionnés'], ['REJECTED', 'Rejetés']]
 
 export default function AdminReports() {
+  usePageTitle('Signalements')
   const [status, setStatus] = useState('OPEN')
   const reports = useFetch(`/admin/reports/?status=${status}`)
   const [error, setError] = useState('')

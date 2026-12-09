@@ -3,11 +3,13 @@ import { useState } from 'react'
 import { Button, Card, ErrorBox, Loadable, PageTitle, Tabs } from '../../components/ui'
 import { errorMessage, post, useFetch } from '../../lib/api'
 import { formatDate } from '../../lib/constants'
+import { usePageTitle } from '../../lib/usePageTitle'
 
 const TABS = [['', 'Tous'], ['CLIENT', 'Clients'], ['ARTISAN', 'Artisans'], ['ADMIN', 'Administrateurs']]
 const ROLE_LABELS = { CLIENT: 'Client', ARTISAN: 'Artisan', ADMIN: 'Admin' }
 
 export default function AdminUsers() {
+  usePageTitle('Utilisateurs')
   const [role, setRole] = useState('')
   const [query, setQuery] = useState('')
   const [search, setSearch] = useState('')
