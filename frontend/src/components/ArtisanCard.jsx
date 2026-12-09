@@ -29,7 +29,7 @@ export default function ArtisanCard({ artisan, rank }) {
           <Rating value={artisan.rating_avg} count={artisan.review_count} />
           <span className="inline-flex items-center gap-1 text-sm text-slate-500">
             <MapPin className="size-3.5" />
-            {artisan.zone.district}, {artisan.zone.city}
+            {[artisan.zone.district, artisan.zone.city, artisan.zone.country].filter(Boolean).join(', ')}
           </span>
         </div>
         {artisan.specialties && <p className="mt-1.5 line-clamp-1 text-sm text-slate-600">{artisan.specialties}</p>}

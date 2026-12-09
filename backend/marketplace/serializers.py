@@ -4,6 +4,7 @@ from datetime import timedelta
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
+from django.db import transaction
 from django.utils import timezone
 from rest_framework import serializers
 
@@ -11,6 +12,7 @@ from .models import (
     ArtisanProfile, Category, Document, Message, Notification, PortfolioItem, Rate, Report, RequestPhoto, Review,
     ReviewPhoto, ServiceRequest, Zone,
 )
+from .services import resolve_zone
 
 User = get_user_model()
 S = ServiceRequest.Status
@@ -75,6 +77,9 @@ class RegisterSerializer(serializers.Serializer):
     consent = serializers.BooleanField(write_only=True)
     categories = serializers.PrimaryKeyRelatedField(queryset=Category.objects.filter(active=True), many=True, required=False)
     zone = serializers.PrimaryKeyRelatedField(queryset=Zone.objects.all(), required=False)
+    zone_country = serializers.CharField(required=False, allow_blank=True, write_only=True, max_length=60)
+    zone_city = serializers.CharField(required=False, allow_blank=True, write_only=True, max_length=60)
+    zone_district = serializers.CharField(required=False, allow_blank=True, write_only=True, max_length=60)
 
     def validate_phone(self, value):
         value = re.sub(r"[\s.-]", "", value)
@@ -99,18 +104,23 @@ class RegisterSerializer(serializers.Serializer):
         if data["role"] == "ARTISAN":
             if not data.get("categories"):
                 raise serializers.ValidationError({"categories": "Choisissez au moins un métier."})
-            if not data.get("zone"):
-                raise serializers.ValidationError({"zone": "Choisissez votre zone."})
+            if not data.get("zone") and not (data.get("zone_country") and data.get("zone_city") and data.get("zone_district")):
+                raise serializers.ValidationError({"zone": "Choisissez votre pays, votre ville et votre quartier."})
         return data
 
     def create(self, data):
         data.pop("consent")
         categories = data.pop("categories", [])
         zone = data.pop("zone", None)
-        user = User.objects.create_user(**data)
-        if user.role == "ARTISAN":
-            profile = ArtisanProfile.objects.create(user=user, zone=zone)
-            profile.categories.set(categories)
+        if not zone:
+            zone = resolve_zone(data.pop("zone_country", ""), data.pop("zone_city", ""), data.pop("zone_district", ""))
+        else:
+            data.pop("zone_country", None), data.pop("zone_city", None), data.pop("zone_district", None)
+        with transaction.atomic():
+            user = User.objects.create_user(**data)
+            if user.role == "ARTISAN":
+                profile = ArtisanProfile.objects.create(user=user, zone=zone)
+                profile.categories.set(categories)
         return user
 
 
@@ -207,13 +217,32 @@ class ArtisanPrivateSerializer(ArtisanDetailSerializer):
 
 
 class ArtisanWriteSerializer(serializers.ModelSerializer):
+    zone = serializers.PrimaryKeyRelatedField(queryset=Zone.objects.all(), required=False)
+    zone_country = serializers.CharField(required=False, allow_blank=True, write_only=True, max_length=60)
+    zone_city = serializers.CharField(required=False, allow_blank=True, write_only=True, max_length=60)
+    zone_district = serializers.CharField(required=False, allow_blank=True, write_only=True, max_length=60)
+
     class Meta:
         model = ArtisanProfile
         fields = [
-            "categories", "zone", "description", "specialties", "years_experience", "address", "hours", "available",
-            "latitude", "longitude",
+            "categories", "zone", "zone_country", "zone_city", "zone_district", "description", "specialties",
+            "years_experience", "address", "hours", "available", "latitude", "longitude",
         ]
         extra_kwargs = {"categories": {"allow_empty": False}}
+
+    def validate(self, data):
+        parts = [data.get("zone_country"), data.get("zone_city"), data.get("zone_district")]
+        if not data.get("zone") and any(parts) and not all(parts):
+            raise serializers.ValidationError({"zone": "Pays, ville et quartier sont requis pour une nouvelle zone."})
+        return data
+
+    def update(self, instance, data):
+        country = data.pop("zone_country", "")
+        city = data.pop("zone_city", "")
+        district = data.pop("zone_district", "")
+        if not data.get("zone") and city and district:
+            data["zone"] = resolve_zone(country, city, district)
+        return super().update(instance, data)
 
 
 class ReviewSerializer(serializers.ModelSerializer):

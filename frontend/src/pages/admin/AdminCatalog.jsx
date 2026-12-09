@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Button, Card, CategoryIcon, ErrorBox, Field, Loadable, PageTitle } from '../../components/ui'
 import { del, errorMessage, patch, post, useFetch } from '../../lib/api'
 import { CATEGORY_STYLES } from '../../lib/constants'
+import { COUNTRIES } from '../../lib/countries'
 import { usePageTitle } from '../../lib/usePageTitle'
 
 const ICON_LABELS = { droplets: 'Goutte', zap: 'Éclair', scissors: 'Ciseaux', hammer: 'Marteau', paintbrush: 'Pinceau', wrench: 'Clé' }
@@ -67,7 +68,7 @@ function Zones() {
     setError('')
     return promise.then(zones.reload).catch((failure) => setError(errorMessage(failure)))
   }
-  const byCity = Object.groupBy(zones.data || [], (zone) => zone.city)
+  const byCity = Object.groupBy(zones.data || [], (zone) => (zone.country ? `${zone.city} (${zone.country})` : zone.city))
 
   const add = (event) => {
     event.preventDefault()
@@ -98,7 +99,10 @@ function Zones() {
         </div>
       </Loadable>
       <form onSubmit={add} className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end">
-        <Field label="Pays" value={form.country} onChange={set('country')} />
+        <Field as="select" required label="Pays" value={form.country} onChange={set('country')}>
+          <option value="">Choisir</option>
+          {COUNTRIES.map((name) => <option key={name} value={name}>{name}</option>)}
+        </Field>
         <Field required label="Ville" value={form.city} onChange={set('city')} />
         <Field required label="Quartier" value={form.district} onChange={set('district')} />
         <Button type="submit" variant="secondary"><Plus className="size-4" /> Ajouter</Button>

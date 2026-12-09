@@ -57,6 +57,35 @@ class AuthTests(BaseTest):
         self.assertEqual(r.data["user"]["validation_status"], "PENDING")
         self.assertEqual(r.data["user"]["phone"], "97000010")
 
+    def test_register_artisan_with_new_zone(self):
+        r = self.client.post("/api/auth/register/", {
+            "first_name": "Jean", "last_name": "Dupont", "phone": "97000011", "password": "motdepasse!9",
+            "role": "ARTISAN", "categories": [self.category.id],
+            "zone_country": "France", "zone_city": "Lyon", "zone_district": "Croix-Rousse", "consent": True,
+        }, format="json")
+        self.assertEqual(r.status_code, 201, r.data)
+        zone = Zone.objects.get(city="Lyon")
+        self.assertEqual(zone.country, "France")
+        self.assertEqual(zone.district, "Croix-Rousse")
+
+    def test_register_artisan_zone_partial_rejected(self):
+        r = self.client.post("/api/auth/register/", {
+            "first_name": "Jean", "last_name": "Dupont", "phone": "97000012", "password": "motdepasse!9",
+            "role": "ARTISAN", "categories": [self.category.id],
+            "zone_country": "France", "zone_city": "Lyon", "consent": True,
+        }, format="json")
+        self.assertEqual(r.status_code, 400)
+        self.assertFalse(Zone.objects.filter(city="Lyon").exists())
+
+    def test_artisan_profile_accepts_new_zone(self):
+        self.login(self.artisan.user)
+        r = self.client.patch("/api/artisans/me/", {
+            "zone_country": "Sénégal", "zone_city": "Dakar", "zone_district": "Plateau",
+        }, format="json")
+        self.assertEqual(r.status_code, 200, r.data)
+        self.artisan.refresh_from_db()
+        self.assertEqual(self.artisan.zone.city, "Dakar")
+
     def test_register_rejects_duplicate_phone(self):
         r = self.client.post("/api/auth/register/", {
             "first_name": "A", "last_name": "B", "phone": "90000001", "password": "motdepasse!9", "role": "CLIENT",

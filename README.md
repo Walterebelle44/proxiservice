@@ -3,7 +3,7 @@
 Plateforme de mise en relation entre clients et artisans (plombiers, électriciens, couturiers…) avec système de notation vérifié : un avis n'est possible qu'après une prestation réellement terminée. Projet de fin de cycle de licence — spécification complète dans `Cahier_des_charges.md` / `Cahier_des_charges.docx`.
 
 - **Dépôt** : https://github.com/Walterebelle44/proxiservice
-- **Marché pilote** : Cameroun — données de démonstration couvrant Douala, Yaoundé et Bafoussam
+- **Marché pilote** : Cameroun — données de démonstration couvrant Douala, Yaoundé et Bafoussam. L'inscription reste ouverte au monde entier : l'artisan choisit son **pays, sa ville et son quartier** (les zones inconnues sont créées automatiquement)
 
 ## Pile technique
 
@@ -67,7 +67,7 @@ PENDING ──(artisan accepte + devis)──▶ ACCEPTED ──(artisan démarr
 
 ### Règles de gestion clés
 
-- Inscription artisan : métier(s) + zone + justificatif → statut `PENDING` jusqu'à validation par l'admin (invisible publiquement entre-temps).
+- Inscription artisan : métier(s) + zone (pays → ville → quartier, saisie libre possible partout dans le monde) + justificatif → statut `PENDING` jusqu'à validation par l'admin (invisible publiquement entre-temps).
 - Consentement CGU obligatoire à l'inscription (vérifié côté serveur).
 - Avis : photos facultatives (5 max, compressées côté client), déposables dans les 30 jours suivant la confirmation.
 - Badges automatiques (recalculés via `process_requests`) : top rated, expert, ponctuel, nouveau, etc.

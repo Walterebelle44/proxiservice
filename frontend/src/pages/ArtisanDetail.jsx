@@ -115,7 +115,7 @@ export default function ArtisanDetail() {
                   <h1 className="text-2xl font-bold text-slate-900">{artisan.name}</h1>
                   <p className="font-semibold text-emerald-800">{artisan.categories.map((c) => c.name).join(' · ')}</p>
                   <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-600">
-                    <span className="inline-flex items-center gap-1"><MapPin className="size-4" />{artisan.zone.district}, {artisan.zone.city}</span>
+                    <span className="inline-flex items-center gap-1"><MapPin className="size-4" />{[artisan.zone.district, artisan.zone.city, artisan.zone.country].filter(Boolean).join(', ')}</span>
                     {artisan.years_experience > 0 && (
                       <span className="inline-flex items-center gap-1"><Briefcase className="size-4" />{artisan.years_experience} ans d'expérience</span>
                     )}

@@ -7,6 +7,7 @@ import ArtisanCard from '../components/ArtisanCard'
 import { Avatar, Badges, Button, CategoryIcon, Loadable, Stars } from '../components/ui'
 import { useFetch } from '../lib/api'
 import { useAuth } from '../lib/auth'
+import { cityOptions } from '../lib/countries'
 import { FAQ, TRUST_FEATURES } from '../lib/content'
 import { usePageTitle } from '../lib/usePageTitle'
 
@@ -20,7 +21,7 @@ function Hero({ categories, zones, artisan, testimonial }) {
   const navigate = useNavigate()
   const [query, setQuery] = useState('')
   const [city, setCity] = useState('')
-  const cities = [...new Set((zones.data || []).map((zone) => zone.city))]
+  const cities = cityOptions(zones.data || [])
 
   const search = (event) => {
     event.preventDefault()
@@ -66,7 +67,7 @@ function Hero({ categories, zones, artisan, testimonial }) {
               <MapPin className="pointer-events-none absolute left-3.5 top-1/2 size-5 -translate-y-1/2 text-slate-400" />
               <select aria-label="Ville" value={city} onChange={(e) => setCity(e.target.value)} className="w-full appearance-none rounded-xl py-3 pl-11 pr-8 text-slate-900 focus:outline-none">
                 <option value="">Toutes les villes</option>
-                {cities.map((name) => <option key={name}>{name}</option>)}
+                {cities.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
               </select>
               <ChevronDown className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
             </div>
