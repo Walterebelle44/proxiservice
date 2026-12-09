@@ -103,14 +103,14 @@ class Command(BaseCommand):
         categories = {slug: Category.objects.create(name=name, slug=slug, icon=icon) for name, slug, icon in CATEGORIES}
         zones = [Zone.objects.create(country="Cameroun", city=city, district=d) for city, districts in ZONES.items() for d in districts]
 
-        User.objects.create_superuser("90000000", "Admin@2026", first_name="Admin", last_name="Plateforme")
+        User.objects.create_superuser("90000000", "Admin@2026", first_name="Admin", last_name="Plateforme", email="admin@proxiservice.app")
         clients = [
-            User.objects.create_user(f"9700000{i}", PASSWORD, first_name=first, last_name=last)
+            User.objects.create_user(f"9700000{i}", PASSWORD, first_name=first, last_name=last, email="client@proxiservice.app" if i == 1 else "")
             for i, (first, last) in enumerate(CLIENTS, start=1)
         ]
 
         for i, (first, last, slug, specialties, years, level, jobs, validated_days) in enumerate(ARTISANS, start=1):
-            user = User.objects.create_user(f"96000{i:03d}", PASSWORD, first_name=first, last_name=last, role="ARTISAN")
+            user = User.objects.create_user(f"96000{i:03d}", PASSWORD, first_name=first, last_name=last, role="ARTISAN", email="artisan@proxiservice.app" if i == 1 else "")
             zone = zones[i % len(zones)]
             center = CITY_COORDS.get(zone.city, (4.05, 9.77))
             profile = ArtisanProfile.objects.create(
