@@ -59,7 +59,7 @@ function ProfileForm({ profile, onSaved }) {
         </fieldset>
         <Field label="Spécialités" placeholder="Ex. : dépannage de fuites, installation sanitaire" value={form.specialties} onChange={set('specialties')} />
         <Field as="textarea" rows={4} label="Présentation" placeholder="Présentez votre parcours, votre façon de travailler, vos garanties." value={form.description} onChange={set('description')} />
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field type="number" min="0" max="70" label="Années d'expérience" value={form.years_experience} onChange={set('years_experience')} />
           <Field as="select" label="Zone d'intervention" required value={form.zone} onChange={set('zone')}>
             {zones.data?.map((zone) => <option key={zone.id} value={zone.id}>{zone.district}, {zone.city}</option>)}
@@ -106,7 +106,7 @@ function Rates({ profile, reload }) {
           </li>
         ))}
       </ul>
-      <form onSubmit={add} className="grid gap-2 sm:grid-cols-[1fr_7rem_7rem_auto] sm:items-end">
+      <form onSubmit={add} className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_7rem_7rem_auto] sm:items-end">
         <Field required label="Service" placeholder="Ex. : réparation de fuite" value={form.label} onChange={set('label')} />
         <Field required type="number" min="0" label="Prix min." value={form.price_min} onChange={set('price_min')} />
         <Field type="number" min="0" label="Prix max." value={form.price_max} onChange={set('price_max')} />
@@ -149,7 +149,7 @@ function Portfolio({ profile, reload }) {
             </button>
           </div>
         ))}
-        <label className="flex aspect-square flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-slate-300 text-xs font-semibold text-slate-500 hover:border-emerald-600 hover:text-emerald-700">
+        <label className="relative flex aspect-square flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-slate-300 text-xs font-semibold text-slate-500 hover:border-emerald-600 hover:text-emerald-700">
           <ImagePlus className="size-6" />
           {state.loading ? 'Envoi...' : 'Ajouter'}
           <input type="file" accept="image/*" multiple className="sr-only" disabled={state.loading} onChange={upload} />
@@ -195,7 +195,7 @@ function Documents({ profile, reload }) {
         <select aria-label="Type de justificatif" value={kind} onChange={(e) => setKind(e.target.value)} className="rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm">
           {Object.entries(DOCUMENT_KINDS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
-        <label className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+        <label className="relative inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">
           <Plus className="size-4" /> {state.loading ? 'Envoi...' : 'Ajouter un fichier'}
           <input type="file" accept="image/*,.pdf" className="sr-only" disabled={state.loading} onChange={upload} />
         </label>

@@ -63,7 +63,7 @@ export default function AdminDashboard() {
               <Stat icon={ClipboardList} label="Demandes de prestation" value={data.requests} tone="bg-violet-100 text-violet-700" />
               <Stat icon={Star} label={`Note moyenne sur ${data.reviews} avis`} value={data.reviews ? formatRating(data.average_rating) : '-'} tone="bg-amber-100 text-amber-700" />
             </div>
-            <div className="grid gap-5 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
               <Bars title="Demandes par statut" rows={data.requests_by_status} />
               <Bars title="Artisans validés par métier" rows={data.artisans_by_category.map((row) => ({ label: row.name, count: row.count }))} color="bg-sky-600" />
               <Bars title="Inscriptions par mois" rows={data.signups_by_month.map((row) => ({ label: monthLabel(row.month), count: row.count }))} color="bg-amber-500" />

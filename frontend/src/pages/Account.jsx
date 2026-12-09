@@ -87,7 +87,7 @@ export default function Account() {
       <Card>
         <h2 className="mb-4 text-lg font-bold text-slate-900">Informations personnelles</h2>
         <form onSubmit={saveProfile} className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field label="Prénom" required value={profile.first_name} onChange={(e) => setProfile({ ...profile, first_name: e.target.value })} />
             <Field label="Nom" required value={profile.last_name} onChange={(e) => setProfile({ ...profile, last_name: e.target.value })} />
           </div>

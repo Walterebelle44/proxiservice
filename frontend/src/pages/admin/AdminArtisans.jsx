@@ -50,7 +50,7 @@ export default function AdminArtisans() {
       <ErrorBox className="mb-4">{error}</ErrorBox>
       <Loadable loading={artisans.loading} error={artisans.error}>
         {artisans.data?.length ? (
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             {artisans.data.map((artisan) => (
               <Card key={artisan.id}>
                 <div className="flex items-start gap-3">

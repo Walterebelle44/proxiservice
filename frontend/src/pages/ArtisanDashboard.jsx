@@ -68,7 +68,7 @@ export default function ArtisanDashboard() {
             <Stat icon={ClipboardList} label="Prestations en cours" value={active.length} tone="bg-sky-100 text-sky-700" />
           </div>
 
-          <div className="mt-5 grid gap-5 lg:grid-cols-[1fr_20rem] lg:items-start">
+          <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-[1fr_20rem] lg:items-start">
             <div className="space-y-5">
               <section>
                 <h2 className="mb-3 text-lg font-bold text-slate-900">Demandes à traiter</h2>

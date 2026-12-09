@@ -13,7 +13,7 @@ export default function Favorites() {
       <PageTitle title="Mes favoris" subtitle="Les artisans que vous avez enregistrés." />
       <Loadable {...favorites}>
         {favorites.data?.length ? (
-          <div className="grid gap-3 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             {favorites.data.map((artisan) => <ArtisanCard key={artisan.id} artisan={artisan} />)}
           </div>
         ) : (

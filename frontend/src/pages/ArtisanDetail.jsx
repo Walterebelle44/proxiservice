@@ -14,7 +14,7 @@ const MiniMap = lazy(() => import('../components/MiniMap'))
 function RatingSummary({ artisan }) {
   const total = artisan.review_count || 1
   return (
-    <div className="grid gap-6 sm:grid-cols-[auto_1fr_1fr] sm:items-center">
+    <div className="grid grid-cols-1 gap-6 sm:grid-cols-[auto_1fr_1fr] sm:items-center">
       <div className="text-center">
         <p className="text-5xl font-extrabold text-slate-900">{formatRating(artisan.rating_avg)}</p>
         <Stars value={artisan.rating_avg} size="size-5" />
@@ -106,7 +106,7 @@ export default function ArtisanDetail() {
   return (
     <Loadable loading={loading} error={error}>
       {artisan && (
-        <div className="grid gap-5 pb-16 lg:grid-cols-[1fr_20rem] lg:items-start lg:pb-0">
+        <div className="grid grid-cols-1 gap-5 pb-16 lg:grid-cols-[1fr_20rem] lg:items-start lg:pb-0">
           <div className="space-y-5">
             <Card>
               <div className="flex flex-col gap-4 sm:flex-row">
