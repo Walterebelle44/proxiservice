@@ -1,0 +1,42 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  @apply bg-[#f6f7f9] text-slate-800 antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  @apply bg-amber-300/70;
+}
+
+button,
+a,
+select,
+label[for] {
+  @apply cursor-pointer;
+}
+
+button:disabled {
+  @apply cursor-not-allowed;
+}
+
+:focus-visible {
+  @apply outline-2 outline-offset-2 outline-emerald-600;
+}
+
+.hero-dots {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.16) 1.5px, transparent 1.5px);
+  background-size: 22px 22px;
+}
+
+.card-hover {
+  @apply transition duration-200 hover:-translate-y-1 hover:border-emerald-300 hover:shadow-lg hover:shadow-emerald-900/10;
+}

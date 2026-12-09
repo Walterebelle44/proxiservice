@@ -1,0 +1,54 @@
+import { Bell } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
+import { Button, Empty, Loadable, PageTitle } from '../components/ui'
+import { post, useFetch } from '../lib/api'
+import { timeAgo } from '../lib/constants'
+
+export default function Notifications() {
+  const navigate = useNavigate()
+  const notifications = useFetch('/notifications/')
+  const items = notifications.data?.results || []
+
+  const markRead = (id) =>
+    post('/notifications/', id ? { id } : {}).then(() => {
+      notifications.setData((data) => ({
+        unread: id ? Math.max(0, data.unread - 1) : 0,
+        results: data.results.map((item) => (!id || item.id === id ? { ...item, read: true } : item)),
+      }))
+      window.dispatchEvent(new Event('notifications-read'))
+    })
+
+  const open = (item) => {
+    if (!item.read) markRead(item.id)
+    if (item.link) navigate(item.link)
+  }
+
+  return (
+    <div className="mx-auto max-w-2xl">
+      <PageTitle
+        title="Notifications"
+        action={notifications.data?.unread > 0 && <Button variant="secondary" size="sm" onClick={() => markRead()}>Tout marquer comme lu</Button>}
+      />
+      <Loadable {...notifications}>
+        {items.length ? (
+          <ul className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+            {items.map((item) => (
+              <li key={item.id} className="border-b border-slate-100 last:border-0">
+                <button onClick={() => open(item)} className={`flex w-full items-start gap-3 px-4 py-3.5 text-left hover:bg-slate-50 ${item.read ? '' : 'bg-emerald-50/60'}`}>
+                  <span className={`mt-1.5 size-2.5 shrink-0 rounded-full ${item.read ? 'bg-transparent' : 'bg-emerald-600'}`} />
+                  <span className="min-w-0 flex-1">
+                    <span className={`block text-sm ${item.read ? 'font-medium text-slate-700' : 'font-bold text-slate-900'}`}>{item.title}</span>
+                    {item.body && <span className="block text-sm text-slate-600">{item.body}</span>}
+                    <span className="mt-0.5 block text-xs text-slate-400">{timeAgo(item.created_at)}</span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <Empty icon={Bell} title="Aucune notification">Vous serez prévenu ici de l'avancement de vos demandes.</Empty>
+        )}
+      </Loadable>
+    </div>
+  )
+}

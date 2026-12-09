@@ -1,0 +1,10 @@
+{
+  "name": "ProxiService",
+  "short_name": "ProxiService",
+  "description": "Des artisans fiables, notés par leurs clients",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#047857",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

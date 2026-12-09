@@ -1,0 +1,47 @@
+import { Star } from 'lucide-react'
+import ReviewItem from '../components/ReviewItem'
+import { Card, Empty, Loadable, PageTitle, Stars } from '../components/ui'
+import { useFetch } from '../lib/api'
+import { useAuth } from '../lib/auth'
+import { CRITERIA, formatRating } from '../lib/constants'
+
+export default function ArtisanReviews() {
+  const { user } = useAuth()
+  const profile = useFetch('/artisans/me/')
+  const reviews = useFetch(`/artisans/${user.profile_id}/reviews/?page_size=50`)
+
+  const replace = (updated) =>
+    reviews.setData((data) => ({ ...data, results: data.results.map((item) => (item.id === updated.id ? updated : item)) }))
+
+  return (
+    <div className="mx-auto max-w-2xl">
+      <PageTitle title="Mes avis" subtitle="Répondez aux avis pour montrer votre sérieux. Vous ne pouvez répondre qu'une fois par avis." />
+      <Loadable loading={profile.loading || reviews.loading} error={profile.error || reviews.error}>
+        {reviews.data?.results.length ? (
+          <>
+            <Card className="mb-5 flex flex-wrap items-center gap-6">
+              <div className="text-center">
+                <p className="text-4xl font-extrabold text-slate-900">{formatRating(profile.data?.rating_avg)}</p>
+                <Stars value={profile.data?.rating_avg} />
+                <p className="text-sm text-slate-500">{profile.data?.review_count} avis</p>
+              </div>
+              <dl className="grid flex-1 grid-cols-2 gap-x-6 gap-y-2 text-sm">
+                {CRITERIA.map(({ key, label }) => (
+                  <div key={key} className="flex justify-between gap-2">
+                    <dt className="text-slate-600">{label}</dt>
+                    <dd className="font-bold text-slate-900">{formatRating(profile.data?.[`rating_${key}`])}</dd>
+                  </div>
+                ))}
+              </dl>
+            </Card>
+            <Card className="py-1">
+              {reviews.data.results.map((review) => <ReviewItem key={review.id} review={review} onReplied={replace} />)}
+            </Card>
+          </>
+        ) : (
+          <Empty icon={Star} title="Pas encore d'avis">Vos clients pourront vous noter après chaque prestation terminée sur la plateforme.</Empty>
+        )}
+      </Loadable>
+    </div>
+  )
+}
