@@ -159,7 +159,7 @@ export default function Artisans() {
         </p>
       )}
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-        {state.items.map((artisan) => <ArtisanCard key={artisan.id} artisan={artisan} />)}
+        {state.items.map((artisan, i) => <ArtisanCard key={artisan.id} artisan={artisan} index={i} />)}
       </div>
       {state.loading && !state.items.length && <CardsSkeleton />}
       {state.loading && state.items.length > 0 && <Spinner />}

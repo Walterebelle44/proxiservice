@@ -174,6 +174,7 @@ function CompareBar() {
 export default function Layout() {
   const { t } = useTranslation()
   const { user } = useAuth()
+  const { pathname } = useLocation()
   const unread = useUnread(user)
   const items = NAV[user?.role || 'VISITOR']
 
@@ -204,10 +205,10 @@ export default function Layout() {
             <ThemeToggle />
             {user ? (
               <>
-                <Link to="/notifications" aria-label={t('nav.notifications_unread', { count: unread })} className="relative rounded-full p-2 text-slate-600 hover:bg-slate-100">
-                  <Bell className="size-6" />
+                <Link to="/notifications" aria-label={t('nav.notifications_unread', { count: unread })} className="group relative rounded-full p-2 text-slate-600 hover:bg-slate-100">
+                  <Bell className={`size-6 ${unread > 0 ? 'group-hover:animate-ring' : ''}`} />
                   {unread > 0 && (
-                    <span className="absolute right-0.5 top-0.5 flex min-w-5 items-center justify-center rounded-full bg-rose-600 px-1 text-xs font-bold text-white">
+                    <span className="animate-pop-in absolute right-0.5 top-0.5 flex min-w-5 items-center justify-center rounded-full bg-rose-600 px-1 text-xs font-bold text-white">
                       {unread > 9 ? '9+' : unread}
                     </span>
                   )}
@@ -227,7 +228,9 @@ export default function Layout() {
       </header>
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-28 pt-6 md:pb-16">
-        <Outlet />
+        <div key={pathname} className="animate-fade-in">
+          <Outlet />
+        </div>
       </main>
 
       <Footer />

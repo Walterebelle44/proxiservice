@@ -30,7 +30,7 @@ export default function Ranking() {
       <Loadable {...ranking}>
         {ranking.data?.results.length ? (
           <div className="grid grid-cols-1 gap-4 pl-2 md:grid-cols-2">
-            {ranking.data.results.map((artisan, index) => <ArtisanCard key={artisan.id} artisan={artisan} rank={index + 1} />)}
+            {ranking.data.results.map((artisan, index) => <ArtisanCard key={artisan.id} artisan={artisan} rank={index + 1} index={index} />)}
           </div>
         ) : (
           <Empty icon={Trophy} title={t('ranking.empty')}>{t('ranking.empty_sub')}</Empty>

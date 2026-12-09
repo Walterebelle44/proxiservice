@@ -55,7 +55,7 @@ export function Field({ label, hint, as: Tag = 'input', className, children, ...
 
 export function Card({ className, children, ...props }) {
   return (
-    <div className={cx('rounded-2xl border border-slate-200 bg-white p-5 shadow-sm', className)} {...props}>
+    <div className={cx('animate-fade-in rounded-2xl border border-slate-200 bg-white p-5 shadow-sm', className)} {...props}>
       {children}
     </div>
   )
@@ -96,7 +96,7 @@ export function StarInput({ value, onChange, label }) {
           aria-checked={value === i}
           aria-label={t('ui.star_label', { count: i })}
           onClick={() => onChange(i)}
-          className="rounded-lg p-1 transition hover:scale-110"
+          className="rounded-lg p-1 transition-transform duration-150 hover:scale-110 active:scale-95"
         >
           <Star className={cx('size-8', i <= value ? 'fill-amber-400 text-amber-400' : 'fill-slate-100 text-slate-300')} />
         </button>
@@ -124,7 +124,7 @@ export function BadgeChip({ code }) {
   if (!badge) return null
   const Icon = badge.icon
   return (
-    <span title={badge.hint} className={cx('inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold', badge.classes)}>
+    <span title={badge.hint} className={cx('animate-pop-in inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold', badge.classes)}>
       <Icon className="size-3.5" />
       {badge.label}
     </span>
@@ -167,7 +167,7 @@ export function Spinner({ className = 'py-16' }) {
 export function ErrorBox({ children, className }) {
   if (!children) return null
   return (
-    <div role="alert" className={cx('flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800', className)}>
+    <div role="alert" className={cx('animate-fade-in flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800', className)}>
       <AlertCircle className="mt-0.5 size-4 shrink-0" />
       <span>{children}</span>
     </div>
@@ -176,7 +176,7 @@ export function ErrorBox({ children, className }) {
 
 export function Empty({ icon: Icon, title, children, action }) {
   return (
-    <div className="flex flex-col items-center rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
+    <div className="animate-fade-in flex flex-col items-center rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
       {Icon && <Icon className="mb-3 size-10 text-slate-300" />}
       <p className="font-semibold text-slate-800">{title}</p>
       {children && <p className="mt-1 max-w-sm text-sm text-slate-500">{children}</p>}
@@ -201,7 +201,7 @@ export class ErrorBoundary extends Component {
   render() {
     if (!this.state.error) return this.props.children
     return (
-      <div className="flex flex-col items-center rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
+      <div className="animate-fade-in flex flex-col items-center rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
         <AlertCircle className="mb-3 size-10 text-slate-300" />
         <p className="font-semibold text-slate-800">{i18n.t('common.error')}</p>
         <p className="mt-1 max-w-sm text-sm text-slate-500">{i18n.t('common.crash_hint')}</p>
@@ -256,12 +256,12 @@ export function Modal({ title, onClose, children }) {
     return () => document.removeEventListener('keydown', onKey)
   }, [onClose])
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 p-0 sm:items-center sm:p-4" onClick={onClose}>
+    <div className="animate-fade-in fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 p-0 sm:items-center sm:p-4" onClick={onClose}>
       <div
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="max-h-[90vh] w-full overflow-y-auto rounded-t-3xl bg-white p-6 shadow-xl sm:max-w-lg sm:rounded-3xl"
+        className="animate-scale-in max-h-[90vh] w-full overflow-y-auto rounded-t-3xl bg-white p-6 shadow-xl sm:max-w-lg sm:rounded-3xl"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="mb-4 flex items-center justify-between gap-4">
@@ -339,7 +339,7 @@ export function AppProviders({ children }) {
           {toasts.map((t) => (
             <div
               key={t.id}
-              className={`pointer-events-auto flex items-center gap-2.5 rounded-2xl px-4 py-3 text-sm font-semibold shadow-xl ${
+              className={`animate-toast-in pointer-events-auto flex items-center gap-2.5 rounded-2xl px-4 py-3 text-sm font-semibold shadow-xl ${
                 t.kind === 'error' ? 'bg-rose-600 text-white' : 'bg-slate-900 text-white'
               }`}
             >
@@ -349,8 +349,8 @@ export function AppProviders({ children }) {
           ))}
         </div>
         {confirm && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4" role="alertdialog" aria-modal="true" aria-label={confirm.message}>
-            <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-5 shadow-xl">
+          <div className="animate-fade-in fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4" role="alertdialog" aria-modal="true" aria-label={confirm.message}>
+            <div className="animate-scale-in w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-5 shadow-xl">
               <p className="text-sm font-semibold text-slate-900">{confirm.message}</p>
               <div className="mt-4 flex justify-end gap-2">
                 <Button variant="secondary" size="sm" onClick={() => answer(false)} autoFocus>{t('common.cancel')}</Button>

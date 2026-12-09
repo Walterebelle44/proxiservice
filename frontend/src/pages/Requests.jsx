@@ -49,7 +49,11 @@ export default function Requests() {
       <Loadable {...requests} fallback={<ListSkeleton />}>
         {requests.data?.length ? (
           <div className="space-y-3">
-            {requests.data.map((request) => <RequestCard key={request.id} request={request} asArtisan={asArtisan} />)}
+            {requests.data.map((request, i) => (
+              <div key={request.id} className="animate-slide-up" style={{ animationDelay: `${Math.min(i, 10) * 55}ms` }}>
+                <RequestCard request={request} asArtisan={asArtisan} />
+              </div>
+            ))}
           </div>
         ) : (
           <Empty

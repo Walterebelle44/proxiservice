@@ -36,8 +36,8 @@ export default function Notifications() {
       <Loadable {...notifications}>
         {items.length ? (
           <ul className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-            {items.map((item) => (
-              <li key={item.id} className="border-b border-slate-100 last:border-0">
+            {items.map((item, i) => (
+              <li key={item.id} className="animate-slide-up border-b border-slate-100 last:border-0" style={{ animationDelay: `${Math.min(i, 10) * 45}ms` }}>
                 <button onClick={() => open(item)} className={`flex w-full items-start gap-3 px-4 py-3.5 text-left hover:bg-slate-50 ${item.read ? '' : 'bg-emerald-50/60'}`}>
                   <span className={`mt-1.5 size-2.5 shrink-0 rounded-full ${item.read ? 'bg-transparent' : 'bg-emerald-600'}`} />
                   <span className="min-w-0 flex-1">
