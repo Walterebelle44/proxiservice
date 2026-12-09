@@ -62,7 +62,7 @@ function Footer() {
     <footer className="bg-slate-900 text-slate-300">
       <div className="mx-auto grid grid-cols-1 max-w-6xl gap-10 px-4 pb-28 pt-12 md:grid-cols-[1.4fr_1fr_1fr] md:pb-12">
         <div>
-          <Link to="/" className="flex items-center gap-2 text-lg font-extrabold text-white">
+          <Link to="/" className="font-display flex items-center gap-2 text-lg font-bold text-white">
             <img src="/favicon.svg" alt="" className="size-8" />
             {APP_NAME}
           </Link>
@@ -113,7 +113,7 @@ export default function Layout() {
     <div className="flex min-h-screen flex-col">
       <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/90 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 md:gap-6">
-          <Link to={homeFor(user)} className="flex shrink-0 items-center gap-2 text-base font-extrabold tracking-tight text-slate-900 sm:text-lg">
+          <Link to={homeFor(user)} className="font-display flex shrink-0 items-center gap-2 text-base font-bold tracking-tight text-slate-900 sm:text-lg">
             <img src="/favicon.svg" alt="" className="size-8" />
             {APP_NAME}
           </Link>
