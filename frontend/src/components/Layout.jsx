@@ -5,7 +5,7 @@ import {
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
-import { api } from '../lib/api'
+import { api, patch } from '../lib/api'
 import { homeFor, useAuth } from '../lib/auth'
 import { useCompare } from '../lib/compare'
 import { APP_NAME } from '../lib/constants'
@@ -129,10 +129,15 @@ function ThemeToggle() {
 
 function LanguageToggle() {
   const { t, i18n } = useTranslation()
+  const { user } = useAuth()
   const next = i18n.language?.startsWith('fr') ? 'en' : 'fr'
+  const switchLanguage = () => {
+    i18n.changeLanguage(next)
+    if (user) patch('/me/', { language: next }).catch(() => {})
+  }
   return (
     <button
-      onClick={() => i18n.changeLanguage(next)}
+      onClick={switchLanguage}
       aria-label={t('language.switch')}
       title={t('language.switch')}
       className="inline-flex items-center gap-1 rounded-full p-2 text-slate-600 hover:bg-slate-100"

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Button, Card, CategoryIcon, ErrorBox, Field, Loadable, PageTitle, useConfirm, useToast } from '../../components/ui'
 import { del, errorMessage, patch, post, useFetch } from '../../lib/api'
 import { CATEGORY_STYLES } from '../../lib/constants'
-import { COUNTRIES } from '../../lib/countries'
+import { countryName, countryOptions } from '../../lib/countries'
 import { usePageTitle } from '../../lib/usePageTitle'
 
 const ICON_KEYS = { droplets: 'icon_droplet', zap: 'icon_bolt', scissors: 'icon_scissors', hammer: 'icon_hammer', paintbrush: 'icon_brush', wrench: 'icon_wrench' }
@@ -75,7 +75,7 @@ function Zones() {
     setError('')
     return promise.then(() => { zones.reload(); toast(t('common.saved')) }).catch((failure) => setError(errorMessage(failure)))
   }
-  const byCity = Object.groupBy(zones.data || [], (zone) => (zone.country ? `${zone.city} (${zone.country})` : zone.city))
+  const byCity = Object.groupBy(zones.data || [], (zone) => (zone.country ? `${zone.city} (${countryName(zone.country)})` : zone.city))
 
   const add = (event) => {
     event.preventDefault()
@@ -108,7 +108,7 @@ function Zones() {
       <form onSubmit={add} className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end">
         <Field as="select" required label={t('zone.country')} value={form.country} onChange={set('country')}>
           <option value="">{t('common.choose')}</option>
-          {COUNTRIES.map((name) => <option key={name} value={name}>{name}</option>)}
+          {countryOptions().map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
         </Field>
         <Field required label={t('zone.city')} value={form.city} onChange={set('city')} />
         <Field required label={t('zone.district')} value={form.district} onChange={set('district')} />

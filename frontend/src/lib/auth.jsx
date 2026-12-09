@@ -1,5 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import i18n from '../i18n'
 import { api, hasSession, post, setTokens } from './api'
+
+// La langue préférée du compte prime sur la détection navigateur/stockage.
+function applyLanguage(user) {
+  const lang = user?.language
+  if (lang && ['fr', 'en'].includes(lang) && i18n.language !== lang) i18n.changeLanguage(lang)
+}
 
 const AuthContext = createContext(null)
 
@@ -10,7 +17,10 @@ export function AuthProvider({ children }) {
   const refreshUser = useCallback(
     () =>
       api('/me/')
-        .then(setUser)
+        .then((u) => {
+          applyLanguage(u)
+          setUser(u)
+        })
         .catch(() => setUser(null)),
     [],
   )
@@ -25,6 +35,7 @@ export function AuthProvider({ children }) {
   const value = useMemo(() => {
     const open = (data) => {
       setTokens({ access: data.access, refresh: data.refresh })
+      applyLanguage(data.user)
       setUser(data.user)
       return data.user
     }

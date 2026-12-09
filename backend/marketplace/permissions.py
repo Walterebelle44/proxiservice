@@ -1,3 +1,4 @@
+from django.utils.translation import gettext_lazy as _
 from rest_framework.permissions import SAFE_METHODS, BasePermission
 
 
@@ -10,17 +11,17 @@ class RolePermission(BasePermission):
 
 class IsClient(RolePermission):
     role = "CLIENT"
-    message = "Réservé aux clients."
+    message = _("Réservé aux clients.")
 
 
 class IsArtisan(RolePermission):
     role = "ARTISAN"
-    message = "Réservé aux artisans."
+    message = _("Réservé aux artisans.")
 
 
 class IsAdmin(RolePermission):
     role = "ADMIN"
-    message = "Réservé aux administrateurs."
+    message = _("Réservé aux administrateurs.")
 
 
 class IsAdminOrReadOnly(IsAdmin):

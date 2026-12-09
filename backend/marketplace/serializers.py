@@ -6,6 +6,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
 from django.db import transaction
 from django.utils import timezone
+from django.utils.translation import gettext as _
 from rest_framework import serializers
 
 from .models import (
@@ -13,6 +14,7 @@ from .models import (
     ReviewPhoto, ServiceRequest, Zone,
 )
 from .services import resolve_zone
+from .strings import notification_text
 
 User = get_user_model()
 S = ServiceRequest.Status
@@ -22,7 +24,7 @@ DOCUMENT_EXTENSIONS = (".pdf", ".jpg", ".jpeg", ".png", ".webp")
 
 def check_size(file):
     if file.size > settings.MAX_UPLOAD_SIZE:
-        raise serializers.ValidationError("Fichier trop volumineux (5 Mo maximum).")
+        raise serializers.ValidationError(_("Fichier trop volumineux (5 Mo maximum)."))
     return file
 
 
@@ -46,7 +48,7 @@ class UserSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = User
-        fields = ["id", "first_name", "last_name", "full_name", "phone", "email", "photo", "role", "profile_id", "validation_status"]
+        fields = ["id", "first_name", "last_name", "full_name", "phone", "email", "photo", "role", "language", "profile_id", "validation_status"]
         read_only_fields = ["phone", "role"]
         extra_kwargs = {"photo": {"validators": [check_size]}}
 
@@ -63,7 +65,7 @@ class UserSerializer(serializers.ModelSerializer):
 
     def validate_email(self, value):
         if value and User.objects.filter(email__iexact=value).exclude(pk=getattr(self.instance, "pk", None)).exists():
-            raise serializers.ValidationError("Cet e-mail est déjà utilisé.")
+            raise serializers.ValidationError(_("Cet e-mail est déjà utilisé."))
         return value
 
 
@@ -84,14 +86,14 @@ class RegisterSerializer(serializers.Serializer):
     def validate_phone(self, value):
         value = re.sub(r"[\s.-]", "", value)
         if not re.fullmatch(r"\+?\d{8,15}", value):
-            raise serializers.ValidationError("Numéro de téléphone invalide.")
+            raise serializers.ValidationError(_("Numéro de téléphone invalide."))
         if User.objects.filter(phone=value).exists():
-            raise serializers.ValidationError("Ce numéro est déjà utilisé.")
+            raise serializers.ValidationError(_("Ce numéro est déjà utilisé."))
         return value
 
     def validate_email(self, value):
         if value and User.objects.filter(email__iexact=value).exists():
-            raise serializers.ValidationError("Cet e-mail est déjà utilisé.")
+            raise serializers.ValidationError(_("Cet e-mail est déjà utilisé."))
         return value
 
     def validate_password(self, value):
@@ -100,18 +102,20 @@ class RegisterSerializer(serializers.Serializer):
 
     def validate(self, data):
         if not data.get("consent"):
-            raise serializers.ValidationError({"consent": "Vous devez accepter les conditions d'utilisation."})
+            raise serializers.ValidationError({"consent": _("Vous devez accepter les conditions d'utilisation.")})
         if data["role"] == "ARTISAN":
             if not data.get("categories"):
-                raise serializers.ValidationError({"categories": "Choisissez au moins un métier."})
+                raise serializers.ValidationError({"categories": _("Choisissez au moins un métier.")})
             if not data.get("zone") and not (data.get("zone_country") and data.get("zone_city") and data.get("zone_district")):
-                raise serializers.ValidationError({"zone": "Choisissez votre pays, votre ville et votre quartier."})
+                raise serializers.ValidationError({"zone": _("Choisissez votre pays, votre ville et votre quartier.")})
         return data
 
     def create(self, data):
         data.pop("consent")
         categories = data.pop("categories", [])
         zone = data.pop("zone", None)
+        request = self.context.get("request")
+        data["language"] = getattr(request, "LANGUAGE_CODE", "fr")[:5]
         if not zone:
             zone = resolve_zone(data.pop("zone_country", ""), data.pop("zone_city", ""), data.pop("zone_district", ""))
         else:
@@ -152,7 +156,7 @@ class RateSerializer(serializers.ModelSerializer):
 
     def validate(self, data):
         if data.get("price_max") is not None and data["price_max"] < data["price_min"]:
-            raise serializers.ValidationError({"price_max": "Le prix maximum doit dépasser le prix minimum."})
+            raise serializers.ValidationError({"price_max": _("Le prix maximum doit dépasser le prix minimum.")})
         return data
 
 
@@ -163,7 +167,7 @@ class DocumentSerializer(serializers.ModelSerializer):
 
     def validate_file(self, file):
         if not file.name.lower().endswith(DOCUMENT_EXTENSIONS):
-            raise serializers.ValidationError("Format accepté : PDF ou image.")
+            raise serializers.ValidationError(_("Format accepté : PDF ou image."))
         return check_size(file)
 
 
@@ -238,7 +242,7 @@ class ArtisanWriteSerializer(serializers.ModelSerializer):
     def validate(self, data):
         parts = [data.get("zone_country"), data.get("zone_city"), data.get("zone_district")]
         if not data.get("zone") and any(parts) and not all(parts):
-            raise serializers.ValidationError({"zone": "Pays, ville et quartier sont requis pour une nouvelle zone."})
+            raise serializers.ValidationError({"zone": _("Pays, ville et quartier sont requis pour une nouvelle zone.")})
         return data
 
     def update(self, instance, data):
@@ -339,17 +343,17 @@ class RequestSerializer(serializers.ModelSerializer):
 
     def validate_artisan(self, profile):
         if profile.validation_status != ArtisanProfile.Validation.VALIDATED or not profile.user.is_active:
-            raise serializers.ValidationError("Cet artisan n'est pas disponible.")
+            raise serializers.ValidationError(_("Cet artisan n'est pas disponible."))
         return profile
 
     def validate_desired_date(self, value):
         if value and value < timezone.localdate():
-            raise serializers.ValidationError("La date souhaitée est déjà passée.")
+            raise serializers.ValidationError(_("La date souhaitée est déjà passée."))
         return value
 
     def validate(self, data):
         if not data["artisan"].categories.filter(pk=data["category"].pk).exists():
-            raise serializers.ValidationError({"category": "Cet artisan n'exerce pas ce métier."})
+            raise serializers.ValidationError({"category": _("Cet artisan n'exerce pas ce métier.")})
         return data
 
     def create(self, validated_data):
@@ -383,7 +387,7 @@ class ReportSerializer(serializers.ModelSerializer):
 
     def validate(self, data):
         if bool(data.get("review")) == bool(data.get("target_user")):
-            raise serializers.ValidationError("Signalez soit un avis, soit un utilisateur.")
+            raise serializers.ValidationError(_("Signalez soit un avis, soit un utilisateur."))
         return data
 
 
@@ -391,6 +395,12 @@ class NotificationSerializer(serializers.ModelSerializer):
     class Meta:
         model = Notification
         fields = ["id", "kind", "title", "body", "link", "read", "created_at"]
+
+    def to_representation(self, notification):
+        data = super().to_representation(notification)
+        if not notification.title:
+            data["title"], data["body"] = notification_text(notification)
+        return data
 
 
 class AdminUserSerializer(serializers.ModelSerializer):

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Avatar, Button, Card, Empty, ErrorBox, Field, Loadable, Modal, PageTitle, PhotoGrid, Tabs } from '../../components/ui'
 import { errorMessage, post, useFetch } from '../../lib/api'
 import { documentKinds, formatDate } from '../../lib/constants'
+import { countryName } from '../../lib/countries'
 import { usePageTitle } from '../../lib/usePageTitle'
 
 function RejectModal({ artisan, onClose, onDone }) {
@@ -59,7 +60,7 @@ export default function AdminArtisans() {
                   <div className="min-w-0 flex-1">
                     <p className="font-bold text-slate-900">{artisan.name}</p>
                     <p className="text-sm font-medium text-emerald-800">{artisan.categories.map((c) => c.name).join(' · ')}</p>
-                    <p className="text-sm text-slate-500">{[artisan.zone.district, artisan.zone.city, artisan.zone.country].filter(Boolean).join(', ')} · {artisan.phone}</p>
+                    <p className="text-sm text-slate-500">{[artisan.zone.district, artisan.zone.city, countryName(artisan.zone.country)].filter(Boolean).join(', ')} · {artisan.phone}</p>
                     <p className="text-xs text-slate-400">{t('admin.joined', { date: formatDate(artisan.created_at) })} · {t('detail.years', { count: artisan.years_experience })}</p>
                   </div>
                 </div>
