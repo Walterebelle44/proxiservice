@@ -72,6 +72,7 @@ class RegisterSerializer(serializers.Serializer):
     email = serializers.EmailField(required=False, allow_blank=True)
     password = serializers.CharField(write_only=True)
     role = serializers.ChoiceField(choices=["CLIENT", "ARTISAN"])
+    consent = serializers.BooleanField(write_only=True)
     categories = serializers.PrimaryKeyRelatedField(queryset=Category.objects.filter(active=True), many=True, required=False)
     zone = serializers.PrimaryKeyRelatedField(queryset=Zone.objects.all(), required=False)
 
@@ -93,6 +94,8 @@ class RegisterSerializer(serializers.Serializer):
         return value
 
     def validate(self, data):
+        if not data.get("consent"):
+            raise serializers.ValidationError({"consent": "Vous devez accepter les conditions d'utilisation."})
         if data["role"] == "ARTISAN":
             if not data.get("categories"):
                 raise serializers.ValidationError({"categories": "Choisissez au moins un métier."})
@@ -101,6 +104,7 @@ class RegisterSerializer(serializers.Serializer):
         return data
 
     def create(self, data):
+        data.pop("consent")
         categories = data.pop("categories", [])
         zone = data.pop("zone", None)
         user = User.objects.create_user(**data)

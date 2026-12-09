@@ -51,7 +51,7 @@ class AuthTests(BaseTest):
     def test_register_artisan_creates_pending_profile(self):
         r = self.client.post("/api/auth/register/", {
             "first_name": "Ali", "last_name": "Sow", "phone": "97 00 00 10", "password": "motdepasse!9",
-            "role": "ARTISAN", "categories": [self.category.id], "zone": self.zone.id,
+            "role": "ARTISAN", "categories": [self.category.id], "zone": self.zone.id, "consent": True,
         }, format="json")
         self.assertEqual(r.status_code, 201, r.data)
         self.assertEqual(r.data["user"]["validation_status"], "PENDING")
@@ -60,8 +60,16 @@ class AuthTests(BaseTest):
     def test_register_rejects_duplicate_phone(self):
         r = self.client.post("/api/auth/register/", {
             "first_name": "A", "last_name": "B", "phone": "90000001", "password": "motdepasse!9", "role": "CLIENT",
+            "consent": True,
         }, format="json")
         self.assertEqual(r.status_code, 400)
+
+    def test_register_requires_consent(self):
+        r = self.client.post("/api/auth/register/", {
+            "first_name": "A", "last_name": "B", "phone": "90000042", "password": "motdepasse!9", "role": "CLIENT",
+        }, format="json")
+        self.assertEqual(r.status_code, 400)
+        self.assertFalse(User.objects.filter(phone="90000042").exists())
 
     @override_settings(DEBUG=True)
     def test_password_reset_flow(self):
