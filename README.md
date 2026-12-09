@@ -1,14 +1,14 @@
 # ProxiService — Plateforme de valorisation des artisans
 
-Plateforme de mise en relation entre clients et artisans (plombiers, électriciens, couturiers) avec système de notation vérifié. Projet de fin de cycle de licence — voir `Cahier_des_charges.md` / `Cahier_des_charges.docx`.
+Plateforme de mise en relation entre clients et artisans (plombiers, électriciens, couturiers…) avec système de notation vérifié : un avis n'est possible qu'après une prestation réellement terminée. Projet de fin de cycle de licence — spécification complète dans `Cahier_des_charges.md` / `Cahier_des_charges.docx`.
 
 - **Dépôt** : https://github.com/Walterebelle44/proxiservice
-- **Marché pilote** : Cameroun — les données de démonstration couvrent Douala, Yaoundé et Bafoussam
+- **Marché pilote** : Cameroun — données de démonstration couvrant Douala, Yaoundé et Bafoussam
 
 ## Pile technique
 
-- **Backend** : Django 6 + Django REST Framework + JWT (SimpleJWT) + Pillow, SQLite en développement
-- **Frontend** : React 19 + Vite + Tailwind CSS 4 + Leaflet (cartes OpenStreetMap) — application web responsive, mobile d'abord, installable
+- **Backend** : Django 6 + Django REST Framework + JWT (SimpleJWT) + Pillow — SQLite en développement, PostgreSQL visé en production
+- **Frontend** : React 19 + Vite + Tailwind CSS 4 + Leaflet (cartes OpenStreetMap) — application web responsive « mobile d'abord », installable (PWA légère)
 
 ## Prérequis
 
@@ -18,73 +18,140 @@ Plateforme de mise en relation entre clients et artisans (plombiers, électricie
 ## Lancement en développement
 
 ```bash
-# 1. Backend (terminal 1)
+# 1. Backend (terminal 1) — API sur http://localhost:8000
 cd backend
 python -m venv .venv               # première fois uniquement
-.venv/Scripts/activate             # ou : source .venv/bin/activate sous Linux/macOS
+.venv/Scripts/activate             # Windows — ou : source .venv/bin/activate sous Linux/macOS
 pip install -r requirements.txt
 python manage.py migrate
-python manage.py seed              # données de démonstration (facultatif)
+python manage.py seed              # données de démonstration (facultatif mais recommandé)
 python manage.py runserver 8000
 
-# 2. Frontend (terminal 2)
+# 2. Frontend (terminal 2) — application sur http://localhost:5173
 cd frontend
 npm install
-npm run dev                        # http://localhost:5173 (proxy /api et /media vers :8000)
+npm run dev                        # proxy /api et /media vers :8000 (voir vite.config.js)
 ```
 
-Pour regénérer les données de démonstration : `python manage.py flush --no-input` puis `python manage.py seed`.
+Pour repartir d'une base propre : `python manage.py flush --no-input` puis `python manage.py seed`.
 
 ## Comptes de démonstration (après `seed`)
 
-| Rôle | Téléphone | Mot de passe |
-|---|---|---|
-| Administrateur | 90000000 | `Admin@2026` |
-| Client | 97000001 | `Demo@2026` |
-| Artisan (Dieudonné, plombier à Douala) | 96000001 | `Demo@2026` |
-| Artisan en attente de validation | 96000099 | `Demo@2026` |
+| Rôle | Téléphone | Mot de passe | Accès |
+|---|---|---|---|
+| Administrateur | 90000000 | `Admin@2026` | `/admin` — validations, utilisateurs, catalogue, signalements, stats |
+| Client | 97000001 | `Demo@2026` | `/demandes`, `/favoris`, demandes et avis |
+| Artisan validé (Dieudonné, plombier à Douala) | 96000001 | `Demo@2026` | `/artisan` — tableau de bord, demandes reçues, profil |
+| Artisan en attente | 96000099 | `Demo@2026` | page « validation en cours » — validable depuis le back-office |
+
+Le seed crée aussi ~12 artisans validés avec photos, portfolios, tarifs, ~200 prestations et ~200 avis répartis sur les trois villes.
+
+## Fonctionnement
+
+### Cycle de vie d'une demande
+
+```
+PENDING ──(artisan accepte + devis)──▶ ACCEPTED ──(artisan démarre)──▶ IN_PROGRESS
+   │                                      │                              │
+   ├──(artisan refuse)──▶ REFUSED         └──(annulation)──▶ CANCELLED   └──(artisan termine)──▶ FINISHED
+   ├──(sans réponse 48 h)──▶ EXPIRED                                                            │
+   └──(client annule)──▶ CANCELLED                     (client confirme ou 7 j auto) ◀──────────┘
+                                                                 │
+                                                             DONE ──(avis client)──▶ REVIEWED
+```
+
+- Le **téléphone de l'artisan n'est débloqué qu'après acceptation** (avec le prix et le délai annoncés).
+- `python manage.py process_requests` applique les délais : expiration à 48 h, confirmation automatique à 7 jours (à lancer en cron en production).
+- Un seul **avis par prestation** (fenêtre de 30 jours après confirmation), sur 4 critères (qualité, ponctualité, prix, comportement), modifiable 48 h ; l'artisan peut répondre une fois.
+- Le classement utilise une **moyenne bayésienne** : un artisan avec 1 avis à 5★ ne passe pas devant un artisan avec 50 avis à 4,7★.
+
+### Règles de gestion clés
+
+- Inscription artisan : métier(s) + zone + justificatif → statut `PENDING` jusqu'à validation par l'admin (invisible publiquement entre-temps).
+- Consentement CGU obligatoire à l'inscription (vérifié côté serveur).
+- Avis : photos facultatives (5 max, compressées côté client), déposables dans les 30 jours suivant la confirmation.
+- Badges automatiques (recalculés via `process_requests`) : top rated, expert, ponctuel, nouveau, etc.
 
 ## Commandes utiles
 
 ```bash
-python manage.py test                 # tests backend (24 cas : cycle de vie, notation, badges, règles de gestion)
-python manage.py process_requests     # expiration des demandes 48 h, confirmation auto 7 j, recalcul des scores
-npm run build                         # build de production du frontend
-npx oxlint                            # lint du frontend
+# backend/
+python manage.py test                 # tests backend (25 cas : cycle de vie, notation, badges, règles de gestion)
+python manage.py process_requests     # expiration 48 h, confirmation auto 7 j, recalcul des scores
+python manage.py createsuperuser      # créer un admin manuellement
+python manage.py shell                # inspection de la base
+
+# frontend/ — à lancer depuis le dossier frontend/
+npm run build                         # build de production (dist/)
+npx oxlint                            # lint (⚠️ à lancer dans frontend/, pas à la racine)
 ```
 
 ## Variables d'environnement
 
 | Variable | Défaut | Rôle |
 |---|---|---|
-| `DJANGO_SECRET_KEY` | clé de dev | Clé secrète Django (à définir en production) |
+| `DJANGO_SECRET_KEY` | clé de dev | Clé secrète Django — **à définir en production** |
 | `DJANGO_DEBUG` | `1` | `0` en production |
 | `DJANGO_ALLOWED_HOSTS` | `localhost,127.0.0.1` | Hôtes autorisés, séparés par des virgules |
 | `VITE_BACKEND_URL` | `http://127.0.0.1:8000` | Cible du proxy `/api` et `/media` du serveur Vite |
 
-En développement, la réinitialisation du mot de passe affiche le lien directement dans l'interface (`dev_link`, uniquement en `DEBUG`).
+En développement (`DEBUG`), la réinitialisation du mot de passe affiche le lien directement dans l'interface (`dev_link`) et l'e-mail part sur la console ; en production il est envoyé par e-mail via SMTP.
 
-## Fonctionnalités
+## Aperçu de l'API (`/api/`)
 
-- Authentification par téléphone + mot de passe (JWT), réinitialisation du mot de passe par e-mail, rôles client / artisan / administrateur
+| Groupe | Endpoints principaux |
+|---|---|
+| Auth | `register`, `login`, `refresh`, `password`, `forgot-password`, `reset-password` |
+| Compte | `me` (GET/PATCH/DELETE) |
+| Catalogue | `categories`, `zones` (lecture publique, écriture admin) |
+| Artisans | `artisans/` (recherche), `artisans/<id>` (détail + avis), `artisans/me` (profil, portfolio, tarifs, justificatifs) |
+| Demandes | `requests/` + actions `accept / refuse / start / finish / confirm / cancel`, `messages`, `review` |
+| Social | `favorites/<id>` (toggle), `reviews/<id>/reply`, `reports` |
+| Notifications | `notifications` (liste + tout marquer lu) |
+| Admin | `admin/stats`, `admin/artisans/<id>/<validate|reject>`, `admin/users/<id>/<suspend|reactivate>`, `admin/reports` |
+
+Format : JSON, authentification `Authorization: Bearer <access>` (refresh via `auth/refresh/`). Uploads en `multipart/form-data`.
+
+## Fonctionnalités (V1)
+
+- Authentification par téléphone + mot de passe (JWT), réinitialisation par e-mail, rôles client / artisan / administrateur
 - Recherche et filtres : métier, ville, note minimale, disponibilité, tri par pertinence
-- Profil artisan : portfolio, tarifs indicatifs, justificatifs, carte de la zone d'intervention (OpenStreetMap), disponibilité — visible après validation
-- Demandes de prestation : cycle de vie complet, devis, messagerie, expiration 48 h, confirmation auto 7 j
-- Notation vérifiée : 4 critères, un seul avis par prestation, modifiable 48 h, score bayésien, badges automatiques
+- Profil artisan : portfolio, tarifs indicatifs, justificatifs, carte de la zone d'intervention (OpenStreetMap), disponibilité — visible après validation admin
+- Demandes de prestation : cycle de vie complet, devis, messagerie, contact débloqué à l'acceptation, expirations automatiques
+- Notation vérifiée : 4 critères, un seul avis par prestation, modifiable 48 h, score bayésien, badges automatiques, réponse de l'artisan
 - Signalements et modération, notifications in-app, favoris, pages légales (CGU, confidentialité)
-- Back-office administrateur : validation, suspension, catalogue (métiers/zones), statistiques
+- Back-office : validation des artisans, suspension des comptes, catalogue (métiers/zones), statistiques
 
 ## Hors périmètre de la V1 (évolutions prévues)
 
-Vérification par SMS (OTP), application mobile native React Native, paiement Mobile Money, notifications push — voir cahier des charges, section « Évolutions ».
+Vérification par SMS (OTP), application mobile native React Native, paiement Mobile Money, notifications push/e-mail réels — voir cahier des charges, section « Évolutions ».
 
 ## Structure du projet
 
 ```
 PG_LIC/
-├── backend/          API REST Django (accounts, marketplace, config)
-│   └── marketplace/management/commands/seed.py   # données de démo Cameroun
-├── frontend/         Application React (pages publiques, client, artisan, admin)
-├── Cahier_des_charges.md / .docx                 # spécification du projet
+├── backend/
+│   ├── config/                 # settings, urls racine
+│   ├── accounts/               # utilisateur personnalisé (téléphone)
+│   └── marketplace/            # domaine : artisans, demandes, avis, signalements
+│       ├── management/commands/seed.py              # données de démo (Cameroun)
+│       ├── management/commands/process_requests.py  # délais et recalculs
+│       └── services.py         # transitions de statut + scoring
+├── frontend/
+│   └── src/
+│       ├── components/         # ui.jsx (kit), Layout, ArtisanCard, MiniMap, ReviewItem
+│       ├── pages/              # publiques + client + artisan + admin/
+│       └── lib/                # api (JWT/refresh), auth, constants, contenu légal
+├── Cahier_des_charges.md / .docx
 └── README.md
 ```
+
+## Dépannage
+
+| Problème | Solution |
+|---|---|
+| `401`/`403` sur l'API | Session expirée → reconnectez-vous (le refresh JWT se fait automatiquement ; sinon supprimez `proxiservice.tokens` du localStorage) |
+| Les artisans de démo ont disparu | `python manage.py flush --no-input && python manage.py seed` |
+| `npx oxlint` : « No files found » | Lancez-le depuis `frontend/`, pas depuis la racine |
+| Photos/upload refusés | 5 Mo max par fichier, formats image uniquement |
+| Lien de réinitialisation absent | Normal hors `DEBUG` — l'e-mail part par SMTP ; en dev il s'affiche en `dev_link` |
