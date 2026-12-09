@@ -29,6 +29,7 @@ urlpatterns = [
     path("requests/<int:pk>/", views.RequestDetailView.as_view()),
     path("requests/<int:pk>/messages/", views.MessageView.as_view()),
     path("requests/<int:pk>/review/", views.ReviewView.as_view()),
+    path("requests/<int:pk>/quote.pdf/", views.QuotePdfView.as_view()),
     path("requests/<int:pk>/<str:action>/", views.RequestActionView.as_view()),
     path("reviews/<int:pk>/reply/", views.ReviewReplyView.as_view()),
     path("reports/", views.ReportCreateView.as_view()),

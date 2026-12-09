@@ -79,6 +79,19 @@ export const post = (path, body) => api(path, { method: 'POST', body })
 export const patch = (path, body) => api(path, { method: 'PATCH', body })
 export const del = (path) => api(path, { method: 'DELETE' })
 
+export async function download(path, filename) {
+  let res = await send(path, 'GET')
+  if (res.status === 401 && tokens?.refresh) {
+    await refreshAccess()
+    res = await send(path, 'GET')
+  }
+  if (!res.ok) throw new ApiError(res.status, await res.json().catch(() => null))
+  const url = URL.createObjectURL(await res.blob())
+  const anchor = Object.assign(document.createElement('a'), { href: url, download: filename })
+  anchor.click()
+  URL.revokeObjectURL(url)
+}
+
 export function toFormData(values) {
   const form = new FormData()
   Object.entries(values).forEach(([key, value]) => {
@@ -91,11 +104,15 @@ export function toFormData(values) {
 
 export function useFetch(path) {
   const [state, setState] = useState({ data: null, loading: Boolean(path), error: null })
+  const [prevPath, setPrevPath] = useState(path)
+  if (prevPath !== path) {
+    setPrevPath(path)
+    setState({ data: null, loading: Boolean(path), error: null })
+  }
 
   const load = useCallback(() => {
     if (!path) return undefined
     let active = true
-    setState((s) => ({ ...s, loading: true, error: null }))
     api(path)
       .then((data) => active && setState({ data, loading: false, error: null }))
       .catch((error) => active && setState({ data: null, loading: false, error: errorMessage(error) }))
@@ -106,6 +123,11 @@ export function useFetch(path) {
 
   useEffect(load, [load])
 
+  const reload = useCallback(() => {
+    setState((s) => ({ ...s, loading: true, error: null }))
+    load()
+  }, [load])
+
   const setData = useCallback((data) => setState((s) => ({ ...s, data: typeof data === 'function' ? data(s.data) : data })), [])
-  return { ...state, reload: load, setData }
+  return { ...state, reload, setData }
 }

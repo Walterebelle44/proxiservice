@@ -3,6 +3,7 @@ import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from 'react
 import Layout from './components/Layout'
 import { AppProviders, Button, Empty, ErrorBoundary, Spinner } from './components/ui'
 import { AuthProvider, homeFor, useAuth } from './lib/auth'
+import { CompareProvider } from './lib/compare'
 import { usePageTitle } from './lib/usePageTitle'
 import Account from './pages/Account'
 import ArtisanDashboard from './pages/ArtisanDashboard'
@@ -10,6 +11,7 @@ import ArtisanDetail from './pages/ArtisanDetail'
 import ArtisanProfileEdit from './pages/ArtisanProfileEdit'
 import ArtisanReviews from './pages/ArtisanReviews'
 import Artisans from './pages/Artisans'
+import Compare from './pages/Compare'
 import Favorites from './pages/Favorites'
 import Home from './pages/Home'
 import { PrivacyPage, TermsPage } from './pages/Legal'
@@ -73,12 +75,14 @@ export default function App() {
       <BrowserRouter>
         <ScrollToTop />
         <AppProviders>
+        <CompareProvider>
         <Boundary>
           <Routes>
           <Route element={<Layout />}>
             <Route index element={<Home />} />
             <Route path="artisans" element={<Artisans />} />
             <Route path="artisans/:id" element={<ArtisanDetail />} />
+            <Route path="comparer" element={<Compare />} />
             <Route path="artisans/:id/demande" element={guard(<NewRequest />, 'CLIENT')} />
             <Route path="classement" element={<Ranking />} />
             <Route path="connexion" element={<Login />} />
@@ -104,6 +108,7 @@ export default function App() {
           </Route>
           </Routes>
         </Boundary>
+        </CompareProvider>
         </AppProviders>
       </BrowserRouter>
     </AuthProvider>

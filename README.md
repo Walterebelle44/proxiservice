@@ -111,7 +111,7 @@ En développement (`DEBUG`), la réinitialisation du mot de passe affiche le lie
 | Compte | `me` (GET/PATCH/DELETE) |
 | Catalogue | `categories`, `zones` (lecture publique, écriture admin) |
 | Artisans | `artisans/` (recherche), `artisans/<id>` (détail + avis), `artisans/me` (profil, portfolio, tarifs, justificatifs) |
-| Demandes | `requests/` + actions `accept / refuse / start / finish / confirm / cancel`, `messages`, `review` |
+| Demandes | `requests/` + actions `accept / refuse / start / finish / confirm / cancel`, `messages`, `review`, `requests/<id>/quote.pdf` (devis PDF) |
 | Social | `favorites/<id>` (toggle), `reviews/<id>/reply`, `reports` |
 | Notifications | `notifications` (liste + tout marquer lu) |
 | Admin | `admin/stats`, `admin/artisans/<id>/<validate|reject>`, `admin/users/<id>/<suspend|reactivate>`, `admin/reports` |
@@ -123,7 +123,8 @@ Format : JSON, authentification `Authorization: Bearer <access>` (refresh via `a
 - Authentification par téléphone + mot de passe (JWT), réinitialisation par e-mail, rôles client / artisan / administrateur
 - Recherche et filtres : métier, pays, ville, note minimale, disponibilité, tri par pertinence ou **par distance** (géolocalisation « Près de moi »)
 - Profil artisan : portfolio, tarifs indicatifs, justificatifs, carte de la zone d'intervention (OpenStreetMap, position via GPS ou recherche d'adresse), disponibilité — visible après validation admin
-- Demandes de prestation : cycle de vie complet, devis, messagerie, contact débloqué à l'acceptation, expirations automatiques
+- Demandes de prestation : cycle de vie complet, devis (montant + délai, **téléchargeable en PDF**), messagerie, contact débloqué à l'acceptation, expirations automatiques
+- **Comparateur d'artisans** : jusqu'à 3 profils côte à côte (notes, tarifs, expérience, distance, badges) — meilleures valeurs surlignées
 - Notation vérifiée : 4 critères, un seul avis par prestation, modifiable 48 h, score bayésien, badges automatiques, réponse de l'artisan
 - Notifications in-app **et par e-mail** (nouvelle demande, acceptation/refus, fin de prestation, avis, validation du profil — si le compte a une adresse e-mail)
 - Signalements et modération, favoris, pages légales (CGU, confidentialité)

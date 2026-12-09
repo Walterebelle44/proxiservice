@@ -17,10 +17,14 @@ export default function Artisans() {
   const [query, setQuery] = useState(params.get('q') || '')
   const [state, setState] = useState({ items: [], count: 0, page: 1, loading: true, error: '' })
   const filters = params.toString()
+  const [prevFilters, setPrevFilters] = useState(filters)
+  if (prevFilters !== filters) {
+    setPrevFilters(filters)
+    setState((s) => ({ ...s, loading: true, error: '' }))
+  }
 
   useEffect(() => {
     let active = true
-    setState((s) => ({ ...s, loading: true, error: '' }))
     api(`/artisans/?${filters}`)
       .then((data) => active && setState({ items: data.results, count: data.count, page: 1, loading: false, error: '' }))
       .catch((error) => active && setState((s) => ({ ...s, loading: false, error: errorMessage(error) })))

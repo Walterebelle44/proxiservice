@@ -176,8 +176,8 @@ export function Empty({ icon: Icon, title, children, action }) {
   )
 }
 
-export function Loadable({ loading, error, children }) {
-  if (loading) return <Spinner />
+export function Loadable({ loading, error, children, fallback }) {
+  if (loading) return fallback || <Spinner />
   if (error) return <ErrorBox>{error}</ErrorBox>
   return children
 }
@@ -369,6 +369,23 @@ export function CardsSkeleton({ count = 4 }) {
             <Skeleton className="h-3.5 w-1/2" />
             <Skeleton className="h-3.5 w-1/3" />
           </div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+export function ListSkeleton({ count = 4 }) {
+  return (
+    <div className="space-y-3" aria-hidden>
+      {Array.from({ length: count }, (_, i) => (
+        <div key={i} className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4">
+          <Skeleton className="size-10 shrink-0 rounded-full" />
+          <div className="flex-1 space-y-2">
+            <Skeleton className="h-4 w-1/3" />
+            <Skeleton className="h-3.5 w-2/3" />
+          </div>
+          <Skeleton className="size-5 rounded" />
         </div>
       ))}
     </div>

@@ -1,11 +1,12 @@
 import {
-  Bell, ClipboardList, Flag, Heart, Home, LayoutDashboard, LogIn, Moon, Search, Star, Store, Sun, Tags, Trophy, User,
-  UserCheck, Users,
+  Bell, ClipboardList, Flag, Heart, Home, LayoutDashboard, LogIn, Moon, Scale, Search, Star, Store, Sun, Tags, Trophy,
+  User, UserCheck, Users, X,
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { api } from '../lib/api'
 import { homeFor, useAuth } from '../lib/auth'
+import { useCompare } from '../lib/compare'
 import { APP_NAME } from '../lib/constants'
 import { Avatar, Button } from './ui'
 
@@ -126,6 +127,30 @@ function ThemeToggle() {
   )
 }
 
+function CompareBar() {
+  const { items, clear } = useCompare()
+  if (!items.length) return null
+  return (
+    <div className="fixed inset-x-0 bottom-[4.5rem] z-40 flex justify-center px-4 md:bottom-6">
+      <div className="flex items-center gap-2 rounded-full border border-slate-200 bg-white/95 py-2 pl-4 pr-2 shadow-xl backdrop-blur">
+        <Scale className="size-4 text-emerald-700" />
+        <span className="text-sm font-semibold text-slate-800">
+          {items.length} artisan{items.length > 1 ? 's' : ''}
+        </span>
+        <Button as={Link} to="/comparer" size="sm">Comparer</Button>
+        <button
+          type="button"
+          onClick={clear}
+          aria-label="Vider la comparaison"
+          className="rounded-full p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+        >
+          <X className="size-4" />
+        </button>
+      </div>
+    </div>
+  )
+}
+
 export default function Layout() {
   const { user } = useAuth()
   const unread = useUnread(user)
@@ -184,6 +209,8 @@ export default function Layout() {
       </main>
 
       <Footer />
+
+      <CompareBar />
 
       <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] md:hidden" aria-label="Navigation mobile">
         <div className="mx-auto flex max-w-lg">

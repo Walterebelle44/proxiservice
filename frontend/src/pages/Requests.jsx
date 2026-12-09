@@ -1,7 +1,7 @@
 import { ChevronRight, ClipboardList } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Avatar, Button, Empty, Loadable, PageTitle, StatusPill, Tabs } from '../components/ui'
+import { Avatar, Button, Empty, ListSkeleton, Loadable, PageTitle, StatusPill, Tabs } from '../components/ui'
 import { useFetch } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { timeAgo } from '../lib/constants'
@@ -43,7 +43,7 @@ export default function Requests() {
     <div>
       <PageTitle title={asArtisan ? 'Demandes reçues' : 'Mes demandes'} />
       <Tabs tabs={[['open', 'En cours'], ['closed', 'Historique']]} value={group} onChange={setGroup} />
-      <Loadable {...requests}>
+      <Loadable {...requests} fallback={<ListSkeleton />}>
         {requests.data?.length ? (
           <div className="space-y-3">
             {requests.data.map((request) => <RequestCard key={request.id} request={request} asArtisan={asArtisan} />)}

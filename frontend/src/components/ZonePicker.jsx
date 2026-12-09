@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useFetch } from '../lib/api'
 import { COUNTRIES } from '../lib/countries'
 import { Field } from './ui'
@@ -13,23 +13,23 @@ export default function ZonePicker({ initial, onChange }) {
   const zones = useFetch('/zones/')
   const known = useMemo(() => zones.data || [], [zones.data])
   const [sel, setSel] = useState({ country: initial?.country || 'Cameroun', citySel: '', cityText: '', distSel: '', distText: '' })
-  const didInit = useRef(false)
+  const [initialized, setInitialized] = useState(false)
 
-  useEffect(() => {
-    if (didInit.current || !zones.data) return
-    didInit.current = true
-    if (!initial) return
-    const inCountry = known.filter((z) => norm(z.country) === norm(initial.country))
-    const cityHit = inCountry.find((z) => norm(z.city) === norm(initial.city))
-    const distHit = inCountry.find((z) => norm(z.city) === norm(initial.city) && norm(z.district) === norm(initial.district))
-    setSel({
-      country: initial.country || 'Cameroun',
-      citySel: cityHit ? cityHit.city : initial.city ? OTHER : '',
-      cityText: cityHit ? '' : initial.city || '',
-      distSel: distHit ? distHit.district : initial.district ? OTHER : '',
-      distText: distHit ? '' : initial.district || '',
-    })
-  }, [zones.data, initial, known])
+  if (zones.data && !initialized) {
+    setInitialized(true)
+    if (initial) {
+      const inCountry = known.filter((z) => norm(z.country) === norm(initial.country))
+      const cityHit = inCountry.find((z) => norm(z.city) === norm(initial.city))
+      const distHit = inCountry.find((z) => norm(z.city) === norm(initial.city) && norm(z.district) === norm(initial.district))
+      setSel({
+        country: initial.country || 'Cameroun',
+        citySel: cityHit ? cityHit.city : initial.city ? OTHER : '',
+        cityText: cityHit ? '' : initial.city || '',
+        distSel: distHit ? distHit.district : initial.district ? OTHER : '',
+        distText: distHit ? '' : initial.district || '',
+      })
+    }
+  }
 
   const countryOptions = useMemo(() => {
     const list = new Set(COUNTRIES)
