@@ -125,6 +125,8 @@ STATIC_URL = 'static/'
 MEDIA_URL = 'media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
+DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
 AUTH_USER_MODEL = 'accounts.User'
 
 REST_FRAMEWORK = {
@@ -144,7 +146,7 @@ SIMPLE_JWT = {
 
 MAX_UPLOAD_SIZE = 5 * 1024 * 1024
 
-# Paramètres métier (cahier des charges, sections 6 et 7)
+# ParamÃ¨tres mÃ©tier (cahier des charges, sections 6 et 7)
 BAYES_WEIGHT = 5
 REQUEST_EXPIRY_HOURS = 48
 AUTO_CONFIRM_DAYS = 7
@@ -157,11 +159,11 @@ MAX_PORTFOLIO = 20
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 
-MAILERS = {
-    'default': {
-        'BACKEND': 'django.core.mail.backends.console.EmailBackend',
-    },
-}
+EMAIL_BACKEND = os.environ.get(
+    'DJANGO_EMAIL_BACKEND',
+    'django.core.mail.backends.console.EmailBackend' if DEBUG else 'django.core.mail.backends.smtp.EmailBackend',
+)
+DEFAULT_FROM_EMAIL = os.environ.get('DJANGO_DEFAULT_FROM_EMAIL', 'ProxiService <noreply@proxiservice.app>')
 
 if 'test' in sys.argv:
     PASSWORD_HASHERS = ['django.contrib.auth.hashers.MD5PasswordHasher']
