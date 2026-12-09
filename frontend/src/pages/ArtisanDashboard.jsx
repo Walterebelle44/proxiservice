@@ -17,6 +17,39 @@ function Stat({ icon: Icon, label, value, tone }) {
   )
 }
 
+function CompletionCard({ profile }) {
+  const steps = [
+    ['Photo de profil', Boolean(profile.photo)],
+    ['Présentation', Boolean(profile.description)],
+    ['Spécialités', Boolean(profile.specialties)],
+    ['Adresse de l\'atelier', Boolean(profile.address)],
+    ['Position sur la carte', profile.latitude != null],
+    ['Au moins un tarif indicatif', profile.rates.length > 0],
+    ['Une réalisation en photo', profile.portfolio.length > 0],
+    ['Justificatif d\'identité', profile.documents.length > 0],
+  ]
+  const missing = steps.filter(([, done]) => !done)
+  const percent = Math.round(((steps.length - missing.length) / steps.length) * 100)
+  if (!missing.length) return null
+  return (
+    <Card>
+      <div className="mb-2 flex items-center justify-between">
+        <h2 className="font-bold text-slate-900">Complétez votre vitrine</h2>
+        <span className="text-sm font-bold text-emerald-700">{percent} %</span>
+      </div>
+      <div className="h-2 overflow-hidden rounded-full bg-slate-200" role="progressbar" aria-valuenow={percent} aria-valuemin="0" aria-valuemax="100">
+        <div className="h-full rounded-full bg-emerald-600 transition-all" style={{ width: `${percent}%` }} />
+      </div>
+      <ul className="mt-3 space-y-1.5 text-sm">
+        {missing.map(([label]) => (
+          <li key={label} className="flex items-center gap-2 text-slate-600"><span className="size-1.5 rounded-full bg-amber-400" />{label}</li>
+        ))}
+      </ul>
+      <Button as={Link} to="/artisan/profil" variant="secondary" size="sm" className="mt-4">Compléter</Button>
+    </Card>
+  )
+}
+
 function ValidationBanner({ profile }) {
   if (profile.validation_status === 'VALIDATED') return null
   const rejected = profile.validation_status === 'REJECTED'
@@ -89,6 +122,7 @@ export default function ArtisanDashboard() {
             </div>
 
             <aside className="space-y-5">
+              <CompletionCard profile={profile.data} />
               <Card>
                 <div className="flex items-center justify-between gap-3">
                   <div>

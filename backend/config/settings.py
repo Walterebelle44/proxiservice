@@ -85,6 +85,20 @@ DATABASES = {
     }
 }
 
+# Bascule PostgreSQL en production : DJANGO_DATABASE_URL=postgres://user:pass@host:5432/base
+if os.environ.get('DJANGO_DATABASE_URL', '').startswith('postgres'):
+    from urllib.parse import urlparse
+
+    _db = urlparse(os.environ['DJANGO_DATABASE_URL'])
+    DATABASES['default'] = {
+        'ENGINE': 'django.db.backends.postgresql',
+        'NAME': _db.path.lstrip('/'),
+        'USER': _db.username or '',
+        'PASSWORD': _db.password or '',
+        'HOST': _db.hostname or 'localhost',
+        'PORT': _db.port or 5432,
+    }
+
 
 # Password validation
 # https://docs.djangoproject.com/en/6.1/ref/settings/#auth-password-validators
@@ -163,7 +177,22 @@ EMAIL_BACKEND = os.environ.get(
     'DJANGO_EMAIL_BACKEND',
     'django.core.mail.backends.console.EmailBackend' if DEBUG else 'django.core.mail.backends.smtp.EmailBackend',
 )
+EMAIL_HOST = os.environ.get('DJANGO_EMAIL_HOST', 'localhost')
+EMAIL_PORT = int(os.environ.get('DJANGO_EMAIL_PORT', '25'))
+EMAIL_HOST_USER = os.environ.get('DJANGO_EMAIL_HOST_USER', '')
+EMAIL_HOST_PASSWORD = os.environ.get('DJANGO_EMAIL_HOST_PASSWORD', '')
+EMAIL_USE_TLS = os.environ.get('DJANGO_EMAIL_USE_TLS', '1') == '1'
 DEFAULT_FROM_EMAIL = os.environ.get('DJANGO_DEFAULT_FROM_EMAIL', 'ProxiService <noreply@proxiservice.app>')
+
+# URL publique du frontend, utilisée dans les liens des e-mails de notification
+SITE_URL = os.environ.get('DJANGO_SITE_URL', 'http://localhost:5173').rstrip('/')
+
+# Durcissement en production (HTTPS obligatoire)
+if not DEBUG:
+    SECURE_SSL_REDIRECT = os.environ.get('DJANGO_SECURE_SSL_REDIRECT', '1') == '1'
+    SECURE_HSTS_SECONDS = 31536000
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
 
 if 'test' in sys.argv:
     PASSWORD_HASHERS = ['django.contrib.auth.hashers.MD5PasswordHasher']

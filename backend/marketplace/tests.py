@@ -295,6 +295,28 @@ class ScoringTests(BaseTest):
         newcomer.refresh_from_db()
         self.assertNotIn("top_rated", newcomer.badges)
 
+    def test_distance_ordering_and_country_filter(self):
+        near = self.make_artisan("90000006", "Proche")
+        near.latitude, near.longitude = 4.06, 9.75
+        near.save()
+        far = self.make_artisan("90000007", "Loin")
+        far.latitude, far.longitude = 4.20, 9.90
+        far.save()
+        self.artisan.latitude = self.artisan.longitude = None
+        self.artisan.save()
+        r = self.client.get("/api/artisans/?ordering=distance&lat=4.05&lng=9.70")
+        results = r.data["results"]
+        self.assertEqual(results[0]["id"], near.id)
+        self.assertEqual(results[1]["id"], far.id)
+        self.assertAlmostEqual(results[0]["distance_km"], 5.9, delta=1.0)
+        self.assertIsNone(results[2]["distance_km"])
+        self.zone.country = "Cameroun"
+        self.zone.save()
+        r = self.client.get("/api/artisans/?country=cameroun")
+        self.assertEqual(r.data["count"], 3)
+        r = self.client.get("/api/artisans/?country=France")
+        self.assertEqual(r.data["count"], 0)
+
 
 class AdminTests(BaseTest):
     def test_validation_flow_and_permissions(self):

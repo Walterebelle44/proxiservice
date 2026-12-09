@@ -8,6 +8,7 @@ import { api, post, useFetch } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { CRITERIA, formatPrice, formatRating } from '../lib/constants'
 import { usePageTitle } from '../lib/usePageTitle'
+import { usePageMeta } from '../lib/usePageMeta'
 
 const MiniMap = lazy(() => import('../components/MiniMap'))
 
@@ -75,6 +76,28 @@ export default function ArtisanDetail() {
   const navigate = useNavigate()
   const { data: artisan, loading, error, setData } = useFetch(`/artisans/${id}/`)
   usePageTitle(artisan?.name)
+  usePageMeta({
+    title: artisan?.name,
+    description: artisan
+      ? `${artisan.categories.map((c) => c.name).join(', ')} à ${artisan.zone.city} — ${formatRating(artisan.rating_avg)}/5 (${artisan.review_count} avis vérifiés)`
+      : undefined,
+    jsonLd: artisan && {
+      '@context': 'https://schema.org',
+      '@type': 'LocalBusiness',
+      name: artisan.name,
+      description: (artisan.description || artisan.specialties || '').slice(0, 300) || undefined,
+      address: {
+        '@type': 'PostalAddress',
+        addressLocality: artisan.zone.city,
+        addressRegion: artisan.zone.district,
+        addressCountry: artisan.zone.country,
+      },
+      geo: artisan.latitude != null ? { '@type': 'GeoCoordinates', latitude: artisan.latitude, longitude: artisan.longitude } : undefined,
+      aggregateRating: artisan.review_count
+        ? { '@type': 'AggregateRating', ratingValue: artisan.rating_avg, reviewCount: artisan.review_count }
+        : undefined,
+    },
+  })
   const [shared, setShared] = useState(false)
 
   const toggleFavorite = () => {

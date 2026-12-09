@@ -1,5 +1,6 @@
 import {
-  Bell, ClipboardList, Flag, Heart, Home, LayoutDashboard, LogIn, Search, Star, Store, Tags, Trophy, User, UserCheck, Users,
+  Bell, ClipboardList, Flag, Heart, Home, LayoutDashboard, LogIn, Moon, Search, Star, Store, Sun, Tags, Trophy, User,
+  UserCheck, Users,
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
@@ -104,6 +105,27 @@ function Footer() {
   )
 }
 
+function ThemeToggle() {
+  const [dark, setDark] = useState(() => {
+    const saved = localStorage.getItem('proxiservice.theme')
+    return saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches
+  })
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', dark)
+    localStorage.setItem('proxiservice.theme', dark ? 'dark' : 'light')
+  }, [dark])
+  return (
+    <button
+      onClick={() => setDark(!dark)}
+      aria-label={dark ? 'Passer en mode clair' : 'Passer en mode sombre'}
+      title={dark ? 'Mode clair' : 'Mode sombre'}
+      className="rounded-full p-2 text-slate-600 hover:bg-slate-100"
+    >
+      {dark ? <Sun className="size-5" /> : <Moon className="size-5" />}
+    </button>
+  )
+}
+
 export default function Layout() {
   const { user } = useAuth()
   const unread = useUnread(user)
@@ -132,6 +154,7 @@ export default function Layout() {
             ))}
           </nav>
           <div className="ml-auto flex items-center gap-2">
+            <ThemeToggle />
             {user ? (
               <>
                 <Link to="/notifications" aria-label={`Notifications (${unread} non lues)`} className="relative rounded-full p-2 text-slate-600 hover:bg-slate-100">

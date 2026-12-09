@@ -30,6 +30,7 @@ export default function ArtisanCard({ artisan, rank }) {
           <span className="inline-flex items-center gap-1 text-sm text-slate-500">
             <MapPin className="size-3.5" />
             {[artisan.zone.district, artisan.zone.city, artisan.zone.country].filter(Boolean).join(', ')}
+            {artisan.distance_km != null && <span className="font-semibold text-emerald-700">· à {String(artisan.distance_km).replace('.', ',')} km</span>}
           </span>
         </div>
         {artisan.specialties && <p className="mt-1.5 line-clamp-1 text-sm text-slate-600">{artisan.specialties}</p>}

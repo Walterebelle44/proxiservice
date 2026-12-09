@@ -1,11 +1,13 @@
-import { FileText, ImagePlus, Plus, Trash2 } from 'lucide-react'
-import { useState } from 'react'
-import { Button, Card, ErrorBox, Field, Loadable, PageTitle } from '../components/ui'
+import { FileText, ImagePlus, LocateFixed, Plus, Search, Trash2 } from 'lucide-react'
+import { lazy, Suspense, useState } from 'react'
+import { Button, Card, ErrorBox, Field, Loadable, PageTitle, useToast } from '../components/ui'
 import ZonePicker from '../components/ZonePicker'
 import { del, errorMessage, patch, post, toFormData, useFetch } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { DOCUMENT_KINDS, compressImage, formatDate, formatPrice } from '../lib/constants'
 import { usePageTitle } from '../lib/usePageTitle'
+
+const MiniMap = lazy(() => import('../components/MiniMap'))
 
 const VALIDATION = {
   PENDING: ['En attente de validation', 'bg-amber-100 text-amber-800'],
@@ -18,22 +20,48 @@ function ProfileForm({ profile, onSaved }) {
   const [form, setForm] = useState(() => ({
     description: profile.description, specialties: profile.specialties, years_experience: profile.years_experience,
     address: profile.address, hours: profile.hours, categories: profile.categories.map((c) => c.id),
+    latitude: profile.latitude ?? '', longitude: profile.longitude ?? '',
   }))
   const [zoneSel, setZoneSel] = useState(() => ({
     zone: profile.zone.id,
     zone_country: profile.zone.country, zone_city: profile.zone.city, zone_district: profile.zone.district,
   }))
   const [state, setState] = useState({ loading: false, error: '', saved: false })
+  const toast = useToast()
   const set = (key) => (event) => setForm({ ...form, [key]: event.target.value })
   const toggle = (id) =>
     setForm({ ...form, categories: form.categories.includes(id) ? form.categories.filter((c) => c !== id) : [...form.categories, id] })
 
+  const locate = () => {
+    if (!navigator.geolocation) return setState((s) => ({ ...s, error: 'La géolocalisation n\'est pas supportée par ce navigateur.' }))
+    navigator.geolocation.getCurrentPosition(
+      (pos) => setForm((f) => ({ ...f, latitude: pos.coords.latitude.toFixed(6), longitude: pos.coords.longitude.toFixed(6) })),
+      () => setState((s) => ({ ...s, error: 'Géolocalisation refusée — saisissez vos coordonnées ou utilisez la recherche d\'adresse.' })),
+    )
+  }
+
+  const geocode = () => {
+    const query = [form.address, zoneSel.zone_district, zoneSel.zone_city, zoneSel.zone_country].filter(Boolean).join(', ')
+    if (!query.trim()) return
+    setState((s) => ({ ...s, loading: true, error: '' }))
+    fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(query)}`)
+      .then((r) => r.json())
+      .then(([hit]) => {
+        setState((s) => ({ ...s, loading: false, error: hit ? '' : 'Adresse introuvable — précisez la rue ou saisissez les coordonnées.' }))
+        if (hit) setForm((f) => ({ ...f, latitude: parseFloat(hit.lat).toFixed(6), longitude: parseFloat(hit.lon).toFixed(6) }))
+      })
+      .catch(() => setState((s) => ({ ...s, loading: false, error: 'Service de géocodage indisponible.' })))
+  }
+
   const submit = (event) => {
     event.preventDefault()
     setState({ loading: true, error: '', saved: false })
-    patch('/artisans/me/', { ...form, ...zoneSel })
+    const latitude = form.latitude === '' ? null : Number(form.latitude)
+    const longitude = form.longitude === '' ? null : Number(form.longitude)
+    patch('/artisans/me/', { ...form, ...zoneSel, latitude, longitude })
       .then((updated) => {
         onSaved(updated)
+        toast('Profil enregistré.')
         setState({ loading: false, error: '', saved: true })
       })
       .catch((error) => setState({ loading: false, error: errorMessage(error), saved: false }))
@@ -68,6 +96,19 @@ function ProfileForm({ profile, onSaved }) {
         </div>
         <ZonePicker initial={profile.zone} onChange={setZoneSel} />
         <Field label="Adresse de l'atelier" placeholder="Quartier, rue, repère" value={form.address} onChange={set('address')} />
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Field type="number" step="any" label="Latitude" placeholder="Ex. : 4.0511" value={form.latitude} onChange={set('latitude')} />
+          <Field type="number" step="any" label="Longitude" placeholder="Ex. : 9.7679" value={form.longitude} onChange={set('longitude')} />
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" variant="secondary" onClick={locate}><LocateFixed className="size-4" /> Ma position actuelle</Button>
+          <Button type="button" variant="secondary" onClick={geocode} disabled={state.loading}><Search className="size-4" /> Trouver depuis l'adresse</Button>
+        </div>
+        {form.latitude !== '' && form.longitude !== '' && !Number.isNaN(Number(form.latitude)) && !Number.isNaN(Number(form.longitude)) && (
+          <Suspense fallback={<div className="h-48 rounded-xl bg-slate-100" />}>
+            <MiniMap latitude={Number(form.latitude)} longitude={Number(form.longitude)} label="Votre atelier" />
+          </Suspense>
+        )}
         <Field label="Horaires" placeholder="Ex. : Lun - Sam, 8h - 18h" value={form.hours} onChange={set('hours')} />
         <ErrorBox>{state.error}</ErrorBox>
         {state.saved && <p role="status" className="rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800">Profil enregistré.</p>}

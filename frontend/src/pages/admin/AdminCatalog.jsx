@@ -1,6 +1,6 @@
 import { Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
-import { Button, Card, CategoryIcon, ErrorBox, Field, Loadable, PageTitle } from '../../components/ui'
+import { Button, Card, CategoryIcon, ErrorBox, Field, Loadable, PageTitle, useConfirm, useToast } from '../../components/ui'
 import { del, errorMessage, patch, post, useFetch } from '../../lib/api'
 import { CATEGORY_STYLES } from '../../lib/constants'
 import { COUNTRIES } from '../../lib/countries'
@@ -13,9 +13,11 @@ function Categories() {
   const categories = useFetch('/categories/')
   const [form, setForm] = useState({ name: '', icon: 'wrench' })
   const [error, setError] = useState('')
+  const ask = useConfirm()
+  const toast = useToast()
   const guard = (promise) => {
     setError('')
-    return promise.then(categories.reload).catch((failure) => setError(errorMessage(failure)))
+    return promise.then(() => { categories.reload(); toast('Enregistré.') }).catch((failure) => setError(errorMessage(failure)))
   }
 
   const add = (event) => {
@@ -40,7 +42,7 @@ function Categories() {
                 <input type="checkbox" className="size-4 accent-emerald-700" checked={category.active} onChange={() => guard(patch(`/categories/${category.id}/`, { active: !category.active }))} />
                 Actif
               </label>
-              <button aria-label={`Supprimer ${category.name}`} onClick={() => window.confirm(`Supprimer le métier « ${category.name} » ?`) && guard(del(`/categories/${category.id}/`))} className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600">
+              <button aria-label={`Supprimer ${category.name}`} onClick={async () => (await ask(`Supprimer le métier « ${category.name} » ?`)) && guard(del(`/categories/${category.id}/`))} className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600">
                 <Trash2 className="size-4" />
               </button>
             </li>
@@ -63,10 +65,12 @@ function Zones() {
   const zones = useFetch('/zones/')
   const [form, setForm] = useState({ country: '', city: '', district: '' })
   const [error, setError] = useState('')
+  const ask = useConfirm()
+  const toast = useToast()
   const set = (key) => (event) => setForm({ ...form, [key]: event.target.value })
   const guard = (promise) => {
     setError('')
-    return promise.then(zones.reload).catch((failure) => setError(errorMessage(failure)))
+    return promise.then(() => { zones.reload(); toast('Enregistré.') }).catch((failure) => setError(errorMessage(failure)))
   }
   const byCity = Object.groupBy(zones.data || [], (zone) => (zone.country ? `${zone.city} (${zone.country})` : zone.city))
 
@@ -88,7 +92,7 @@ function Zones() {
                 {list.map((zone) => (
                   <span key={zone.id} className="inline-flex items-center gap-1 rounded-full bg-slate-100 py-1 pl-3 pr-1 text-sm text-slate-700">
                     {zone.district}
-                    <button aria-label={`Supprimer ${zone.district}`} onClick={() => window.confirm(`Supprimer le quartier « ${zone.district} » ?`) && guard(del(`/zones/${zone.id}/`))} className="rounded-full p-1 text-slate-400 hover:bg-rose-100 hover:text-rose-600">
+                    <button aria-label={`Supprimer ${zone.district}`} onClick={async () => (await ask(`Supprimer le quartier « ${zone.district} » ?`)) && guard(del(`/zones/${zone.id}/`))} className="rounded-full p-1 text-slate-400 hover:bg-rose-100 hover:text-rose-600">
                       <Trash2 className="size-3.5" />
                     </button>
                   </span>
